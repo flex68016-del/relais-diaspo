@@ -1,0 +1,14 @@
+sequenceDiagram
+    actor C as Client (PWA)
+    participant API as Laravel API
+    participant LK as Serveur LiveKit (WebRTC + TURN)
+    actor I as Intervenant (PWA)
+
+    C->>API: POST /missions/{id}/call-token
+    API->>API: Vérifie que C participe à la mission (Policy)
+    API-->>C: Jeton JWT LiveKit (TTL 10 min, identité = pseudonyme)
+    C->>LK: Connexion salle mission-{id} via WebRTC/TURN
+    I->>API: POST /missions/{id}/call-token
+    API-->>I: Jeton JWT LiveKit (TTL 10 min, identité = pseudonyme)
+    I->>LK: Rejoint salle mission-{id}
+    Note over C,I: Flux audio chiffré, IP masquées par TURN, aucun enregistrement

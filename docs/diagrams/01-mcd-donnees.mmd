@@ -1,0 +1,108 @@
+erDiagram
+    USERS ||--o{ SERVICE_REQUESTS : "publie (client_id)"
+    USERS ||--o{ OFFERS : "propose (intervenant_id)"
+    USERS ||--o{ INTERVENANT_PROFILES : "possède"
+    SERVICE_REQUESTS ||--o{ OFFERS : "reçoit"
+    SERVICE_REQUESTS ||--o| MISSIONS : "devient"
+    MISSIONS ||--o{ MISSION_STEPS : "contient"
+    MISSIONS ||--o{ MESSAGES : "héberge"
+    MISSIONS ||--o{ PAYMENTS : "est payée par"
+    MESSAGES ||--o{ MODERATION_ALERTS : "déclenche"
+    PAYMENTS ||--o{ PAYMENT_LEDGER_ENTRIES : "enregistre"
+    PAYMENTS ||--o{ DISPUTES : "peut ouvrir"
+    USERS ||--o{ AUDIT_LOGS : "trace"
+
+    USERS {
+        bigint id PK
+        string pseudonym UK
+        string name
+        string email UK
+        string phone UK
+        string password
+        enum role "client|intervenant|responsable|admin"
+        timestamp restricted_until
+    }
+    INTERVENANT_PROFILES {
+        bigint id PK
+        bigint user_id FK
+        string specialty
+        string id_document_path
+        enum status "pending|approved|rejected"
+        bigint reviewed_by FK
+    }
+    SERVICE_REQUESTS {
+        bigint id PK
+        bigint client_id FK
+        enum type "course|service|maison|construction"
+        string title
+        text description
+        integer budget_max_xof
+        string city
+        string address_private
+        jsonb payload
+        enum status "published|assigned|cancelled"
+    }
+    OFFERS {
+        bigint id PK
+        bigint request_id FK
+        bigint intervenant_id FK
+        integer price_xof
+        integer estimated_hours
+        text message
+        enum status "pending|accepted|rejected"
+    }
+    MISSIONS {
+        bigint id PK
+        bigint request_id FK
+        bigint offer_id FK
+        bigint client_id FK
+        bigint intervenant_id FK
+        enum status "assigned|in_progress|proof_submitted|on_the_way|delivered|confirmed|cancelled"
+        string delivery_code_hash
+        timestamp confirmed_at
+    }
+    MISSION_STEPS {
+        bigint id PK
+        bigint mission_id FK
+        bigint actor_id FK
+        string step_type
+        text note
+        string proof_path
+        timestamp created_at
+    }
+    MESSAGES {
+        bigint id PK
+        bigint mission_id FK
+        bigint sender_id FK
+        text body_filtered
+        boolean is_blocked
+        integer moderation_score
+        jsonb matched_rules
+    }
+    MODERATION_ALERTS {
+        bigint id PK
+        bigint user_id FK
+        bigint message_id FK
+        string category
+        integer score
+        enum status "open|reviewed|dismissed"
+        bigint reviewed_by FK
+    }
+    PAYMENTS {
+        bigint id PK
+        bigint mission_id FK
+        integer amount_xof
+        enum status "INITIE|ATTENTE_FONDS|SEQUESTRE|VERSEMENT_ENVOYE|ATTENTE_CONFIRMATION|CLOTURE|LITIGE|REMBOURSE"
+        string psp_reference UK
+        string idempotency_key UK
+        string confirmation_otp_hash
+    }
+    PAYMENT_LEDGER_ENTRIES {
+        bigint id PK
+        bigint payment_id FK
+        string entry_type
+        integer amount_xof
+        string reference
+        jsonb metadata
+        timestamp created_at
+    }

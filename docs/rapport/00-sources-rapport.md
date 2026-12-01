@@ -37,12 +37,12 @@
 ## Slide 5 — Architecture système
 
 - **Points clés** : PWA React 19 + Vite (Workbox) → WAF ModSecurity OWASP CRS 4.25 → Nginx → API Laravel 13 (PHP 8.4-FPM) + Reverb (WebSocket) + worker Redis ; LiveKit sur le réseau edge ; PostgreSQL 18 + Redis 7 sur réseau `data` **interne sans port publié**.
-- **Schéma** : **insérer le diagramme Mermaid `flowchart` de `docs/conception/03-architecture-securite.md` §1** (architecture réseau cloisonnée) — l'exporter en image PNG/SVG pour le PPT.
+- **Schéma** : **insérer le flowchart `docs/diagrams/06-architecture-reseau.mmd`** (architecture réseau cloisonnée) — l'exporter en image PNG/SVG pour le PPT.
 
 ## Slide 6 — Modélisation MCD / MLD
 
 - **Points clés** : 12 tables ; moteur unifié `service_requests` (type + payload JSON) ; `missions` 1:1 avec `requests` ; `payments` + `payment_ledger_entries` append-only ; `moderation_alerts` ; `audit_logs`.
-- **Schéma** : **insérer le diagramme `erDiagram` de `docs/conception/01-dossier-conception.md` §3** (export PNG). Mentionner l'alternative « 4 tables distinctes » écartée (ADR-0001).
+- **Schéma** : **insérer le MCD `docs/diagrams/01-mcd-donnees.mmd`** (export PNG). Mentionner l'alternative « 4 tables distinctes » écartée (ADR-0001).
 
 ## Slide 7 — Sécurité : STRIDE & analyse des menaces
 
@@ -57,12 +57,12 @@
 ## Slide 9 — Paiement séquestre à double confirmation
 
 - **Points clés** : machine à états `INITIE → ATTENTE_FONDS → SEQUESTRE → VERSEMENT_ENVOYE → ATTENTE_CONFIRMATION → CLOTURE` (+ `LITIGE`, `REMBOURSE`) ; webhook PSP signé HMAC-SHA256 + timestamp 300 s + `hash_equals` ; `Idempotency-Key` unique ; `lockForUpdate` ; journal `payment_ledger_entries` append-only ; litiges tranchés par le responsable (délai 72 h) ; montants entiers FCFA.
-- **Schéma** : **insérer les 2 diagrammes Mermaid de `docs/conception/02-diagrammes-comportement.md` §2 (stateDiagram paiement) et §3 (sequenceDiagram webhook)** + photo du reçu `REC-XXXXXX`.
+- **Schéma** : **insérer les 2 diagrammes `docs/diagrams/03-paiement-sequestre.mmd` (stateDiagram paiement) et `04-sequence-paiement-webhook.mmd` (sequenceDiagram webhook)** + photo du reçu `REC-XXXXXX`.
 
 ## Slide 10 — Cycle de vie d'une mission
 
 - **Points clés** : états `assigned → in_progress → proof_submitted → on_the_way → delivered → confirmed` ; le client valide la remise par **code à usage unique haché** ; étapes horodatées avec preuves photo/reçu sur disque privé.
-- **Schéma** : **insérer le stateDiagram de `docs/conception/02-diagrammes-comportement.md` §1**.
+- **Schéma** : **insérer le cycle de vie mission `docs/diagrams/02-cycle-vie-mission.mmd`**.
 
 ## Slide 11 — PWA : installable, offline, accessible
 
@@ -71,7 +71,7 @@
 
 ## Slide 12 — Appels audio anonymes (LiveKit / WebRTC)
 - **Points clés** : salle `mission-{id}` ; jeton JWT HS256 TTL 10 min, `identity = pseudonyme`, `canPublishData: false` ; vérification `MissionPolicy` avant émission ; TURN pour masquer les IP ; aucun enregistrement ; HTTPS requis pour le micro ; `Permissions-Policy microphone=(self)`.
-- **Schéma** : **insérer le sequenceDiagram de `docs/conception/02-diagrammes-comportement.md` §4** + config `docker/livekit/livekit.yaml` en encadré.
+- **Schéma** : **insérer le sequenceDiagram appel `docs/diagrams/05-sequence-appel-livekit.mmd`** + config `docker/livekit/livekit.yaml` en encadré.
 
 ## Slide 13 — Conformité loi togolaise n° 2019-014
 
@@ -103,7 +103,7 @@
 
 ### Notes de production pour le PPT
 
-1. **Exports Mermaid** : les 6 diagrammes à insérer existent en Mermaid dans `docs/conception/02-diagrammes-comportement.md` (4 schémas) et `03-architecture-securite.md` (flowchart + tableau STRIDE) ; les exporter en PNG via mermaid-cli ou capture du rendu GitHub.
+1. **Exports Mermaid** : les 6 diagrammes sont disponibles en fichiers autonomes dans `docs/diagrams/*.mmd` (sources canoniques) et inline dans `docs/conception/` ; les exporter en PNG/SVG via mermaid-cli (`mmdc -i docs/diagrams/01-mcd-donnees.mmd -o docs/diagrams/01-mcd-donnees.png`) ou capture du rendu GitHub.
 2. **Données chiffrées** : vérifier la source exacte des 405,8 Md FCFA (rapport BCEAO sur les transferts de fonds 2024) avant impression — citer la page.
 3. **Métriques réelles** : remplacer les cibles (rappel ≥ 90 %, précision ≥ 85 %) par les valeurs mesurées sur le corpus de 60 messages ; idem pour les scores Lighthouse et la couverture Pest.
 4. **Captures à produire en J7-J8** : PWA installée, chat masqué, états paiement, appel LiveKit, CI verte, rapport Lighthouse.

@@ -2,6 +2,8 @@
 
 ## 1. Architecture Réseau Cloisonnée (Docker Compose)
 
+> Source Mermaid : [`docs/diagrams/06-architecture-reseau.mmd`](../diagrams/06-architecture-reseau.mmd)
+
 ```mermaid
 flowchart TB
     Client["PWA React 19 (HTTPS / Offline)"] --> WAF

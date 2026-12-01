@@ -1,0 +1,19 @@
+flowchart TB
+    Client["PWA React 19 (HTTPS / Offline)"] --> WAF
+    subgraph Edge["Réseau EDGE (ports publiés uniquement ici)"]
+        WAF["WAF ModSecurity + OWASP CRS 4.25.2-nginx-lts"]
+        LK["LiveKit Server (WebRTC / TURN, hors WAF)"]
+    end
+    WAF --> Nginx["Nginx Reverse Proxy"]
+    subgraph App["Réseau APP (privé)"]
+        Nginx --> API["API Laravel 13 (PHP 8.4)"]
+        Nginx --> Reverb["Laravel Reverb (WebSocket)"]
+        API --> Worker["Queue Worker (Redis)"]
+        API --> PSP["Simulateur PSP"]
+    end
+    subgraph Data["Réseau DATA (internal: true, aucun port publié)"]
+        API --> PG["PostgreSQL 18"]
+        API --> Redis["Redis 7"]
+        Worker --> PG
+        Worker --> Redis
+    end

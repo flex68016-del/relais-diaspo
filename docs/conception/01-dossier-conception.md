@@ -24,6 +24,8 @@
 
 ## 3. Dictionnaire de Données & Modèle Conceptuel (MCD / MLD)
 
+> Source Mermaid : [`docs/diagrams/01-mcd-donnees.mmd`](../diagrams/01-mcd-donnees.mmd)
+
 ```mermaid
 erDiagram
     USERS ||--o{ SERVICE_REQUESTS : "publie (client_id)"

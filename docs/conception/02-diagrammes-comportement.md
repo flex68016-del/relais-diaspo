@@ -1,5 +1,11 @@
 # Diagrammes de Comportement · Relais Diaspora
 
+> Sources Mermaid autonomes (exportables via mermaid-cli) :
+> [`02-cycle-vie-mission.mmd`](../diagrams/02-cycle-vie-mission.mmd) ·
+> [`03-paiement-sequestre.mmd`](../diagrams/03-paiement-sequestre.mmd) ·
+> [`04-sequence-paiement-webhook.mmd`](../diagrams/04-sequence-paiement-webhook.mmd) ·
+> [`05-sequence-appel-livekit.mmd`](../diagrams/05-sequence-appel-livekit.mmd)
+
 ## 1. Diagramme d'États — Cycle de vie d'une Mission
 
 ```mermaid

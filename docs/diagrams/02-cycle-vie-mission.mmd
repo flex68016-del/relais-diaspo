@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> published : Client publie demande
+    published --> assigned : Client accepte une offre + paiement séquestré
+    published --> cancelled : Client annule
+    assigned --> in_progress : Intervenant démarre
+    in_progress --> proof_submitted : Intervenant dépose preuve / reçu
+    proof_submitted --> on_the_way : En route (course / livraison)
+    on_the_way --> delivered : Remise sur place
+    proof_submitted --> delivered : Service / maison / chantier terminé
+    delivered --> confirmed : Code de remise à usage unique validé
+    assigned --> cancelled : Annulation / remboursement

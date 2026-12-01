@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor C as Client (PWA)
+    participant API as Laravel API (/api/v1)
+    participant PSP as Simulateur PSP
+    actor I as Intervenant (PWA)
+    participant L as Journal (Ledger Append-Only)
+
+    C->>API: POST /payments (Idempotency-Key)
+    API->>API: Vérifie état mission & clé d'idempotence
+    API->>L: Enregistre INITIE -> ATTENTE_FONDS
+    API->>PSP: Demande blocage fonds (montant XOF entier)
+    PSP-->>API: POST /webhooks/psp (X-PSP-Signature HMAC + Timestamp)
+    API->>API: Vérifie signature HMAC & anti-rejeu
+    API->>L: Transition ATTENTE_FONDS -> SEQUESTRE
+    Note over C,I: La mission s'exécute avec preuves datées
+    C->>API: POST /missions/{id}/deliver (delivery_code)
+    API->>L: Transition SEQUESTRE -> VERSEMENT_ENVOYE -> ATTENTE_CONFIRMATION
+    I->>API: POST /payments/{id}/confirm (otp_code)
+    API->>L: Transition ATTENTE_CONFIRMATION -> CLOTURE + Reçu généré

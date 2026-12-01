@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> INITIE : Client lance le paiement
+    INITIE --> ATTENTE_FONDS : Appel PSP simulé
+    ATTENTE_FONDS --> SEQUESTRE : Webhook HMAC signé (succès)
+    SEQUESTRE --> VERSEMENT_ENVOYE : Client valide la remise (code OTP)
+    VERSEMENT_ENVOYE --> ATTENTE_CONFIRMATION : Notification intervenant
+    ATTENTE_CONFIRMATION --> CLOTURE : Intervenant confirme réception (OTP simulé)
+    SEQUESTRE --> LITIGE : Contestation client / intervenant
+    ATTENTE_CONFIRMATION --> LITIGE : Non reçu ou délai 72h dépassé
+    LITIGE --> CLOTURE : Responsable tranche en faveur de l'intervenant
+    LITIGE --> REMBOURSE : Responsable tranche en faveur du client
