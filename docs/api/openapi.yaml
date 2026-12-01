@@ -1,0 +1,383 @@
+openapi: 3.1.0
+info:
+  title: Relais Diaspora API
+  version: 1.0.0
+  description: >
+    API REST v1 de la plateforme Relais Diaspora (commandes, suivi de missions,
+    chat filtré, appels audio LiveKit et paiement séquestre à double confirmation).
+    Aucun numéro de téléphone ni e-mail d'un autre utilisateur n'est jamais exposé.
+servers:
+  - url: http://localhost/api/v1
+    description: Environnement Docker local (via WAF / Nginx)
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+  schemas:
+    UserPublic:
+      type: object
+      properties:
+        id: { type: integer }
+        pseudonym: { type: string }
+        role: { type: string, enum: [client, intervenant, responsable, admin] }
+        is_restricted: { type: boolean }
+    ServiceRequest:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [course, service, maison, construction] }
+        title: { type: string }
+        description: { type: string }
+        budget_max_xof: { type: integer }
+        city: { type: string }
+        status: { type: string, enum: [published, assigned, cancelled] }
+        payload: { type: object }
+        client: { $ref: '#/components/schemas/UserPublic' }
+    Offer:
+      type: object
+      properties:
+        id: { type: integer }
+        price_xof: { type: integer }
+        estimated_hours: { type: integer }
+        message: { type: string }
+        status: { type: string, enum: [pending, accepted, rejected] }
+        intervenant: { $ref: '#/components/schemas/UserPublic' }
+    Payment:
+      type: object
+      properties:
+        id: { type: integer }
+        mission_id: { type: integer }
+        amount_xof: { type: integer }
+        status:
+          type: string
+          enum: [INITIE, ATTENTE_FONDS, SEQUESTRE, VERSEMENT_ENVOYE, ATTENTE_CONFIRMATION, CLOTURE, LITIGE, REMBOURSE]
+        psp_reference: { type: string }
+paths:
+  /auth/register:
+    post:
+      summary: Inscription (Client ou Intervenant) avec consentement Loi 2019-014
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, phone, password, role, consent_accepted]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string }
+                password: { type: string, minLength: 8 }
+                role: { type: string, enum: [client, intervenant] }
+                specialty: { type: string }
+                consent_accepted: { type: boolean }
+      responses:
+        '201': { description: Compte créé, OTP simulé généré }
+  /auth/login:
+    post:
+      summary: Connexion et obtention d'un jeton Sanctum
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: Jeton Sanctum et profil utilisateur }
+  /auth/verify-otp:
+    post:
+      summary: Vérification du code OTP simulé
+      responses:
+        '200': { description: OTP validé }
+  /auth/me:
+    get:
+      summary: Profil de l'utilisateur connecté
+      responses:
+        '200': { description: Profil utilisateur }
+    delete:
+      summary: Supprimer le compte (anonymisation Loi 2019-014)
+      responses:
+        '200': { description: Données personnelles anonymisées }
+  /auth/logout:
+    post:
+      summary: Révoquer le jeton courant
+      responses:
+        '200': { description: Déconnexion réussie }
+  /requests:
+    get:
+      summary: Lister les demandes (filtrées selon rôle)
+      responses:
+        '200': { description: Liste paginée des demandes }
+    post:
+      summary: Publier une demande (course, service, maison, construction)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, title, description, budget_max_xof, city, payload]
+              properties:
+                type: { type: string, enum: [course, service, maison, construction] }
+                title: { type: string }
+                description: { type: string }
+                budget_max_xof: { type: integer }
+                city: { type: string }
+                address_private: { type: string }
+                payload: { type: object }
+      responses:
+        '201': { description: Demande publiée }
+  /requests/{id}:
+    get:
+      summary: Détail d'une demande (adresse privée masquée hors participants)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Demande avec offres et mission associée }
+  /requests/{id}/offers:
+    post:
+      summary: Proposer une offre sur une demande (intervenant validé)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '201': { description: Offre créée }
+  /offers/{id}/accept:
+    post:
+      summary: Accepter une offre et créer la mission
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Mission créée avec code de remise }
+  /missions/{id}:
+    get:
+      summary: Détail d'une mission (participant ou responsable)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Mission, étapes, offre, paiement }
+  /missions/{id}/steps:
+    post:
+      summary: Déclarer une étape avec preuve (photo/reçu)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '201': { description: Étape enregistrée et diffusée via Reverb }
+  /missions/{id}/deliver:
+    post:
+      summary: Valider la remise avec le code à usage unique
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [delivery_code]
+              properties:
+                delivery_code: { type: string, minLength: 6, maxLength: 6 }
+      responses:
+        '200': { description: Mission confirmée, paiement en attente de confirmation intervenant }
+  /missions/{id}/steps/{step}/proof:
+    get:
+      summary: Télécharger la preuve d'une étape (participants uniquement)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: step
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Fichier preuve (image ou PDF) }
+  /missions/{id}/messages:
+    get:
+      summary: Historique du chat filtré
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Messages de la mission }
+    post:
+      summary: Envoyer un message (analysé par le détecteur de contacts avant diffusion)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '201': { description: Message envoyé (ou bloqué/masqué avec avertissement) }
+  /missions/{id}/call-token:
+    post:
+      summary: Générer un jeton LiveKit éphémère pseudonymisé
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Jeton LiveKit et URL WebRTC }
+  /payments:
+    post:
+      summary: Initier un paiement séquestre (idempotent)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mission_id]
+              properties:
+                mission_id: { type: integer }
+                idempotency_key: { type: string }
+      responses:
+        '201': { description: Paiement initié et transmis au PSP simulé }
+  /payments/{id}/confirm:
+    post:
+      summary: Double confirmation de réception par l'intervenant (OTP simulé)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [otp]
+              properties:
+                otp: { type: string, minLength: 6, maxLength: 6 }
+      responses:
+        '200': { description: Paiement clôturé et reçu généré }
+  /payments/{id}/dispute:
+    post:
+      summary: Ouvrir un litige sur un paiement
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10 }
+      responses:
+        '200': { description: Litige enregistré }
+  /webhooks/psp:
+    post:
+      summary: Notification signée HMAC-SHA256 du simulateur PSP
+      security: []
+      responses:
+        '200': { description: Webhook traité idempotemment }
+  /backoffice/intervenants:
+    get:
+      summary: Lister les dossiers intervenants (responsable/admin)
+      responses:
+        '200': { description: Liste des profils intervenants }
+  /backoffice/intervenants/{id}/review:
+    post:
+      summary: Valider ou rejeter un intervenant (responsable/admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [approved, rejected] }
+                review_note: { type: string }
+      responses:
+        '200': { description: Statut intervenant mis à jour }
+  /backoffice/alerts:
+    get:
+      summary: Lister les alertes de détection de contact
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, reviewed, dismissed] }
+      responses:
+        '200': { description: Liste des alertes }
+  /backoffice/alerts/{id}/review:
+    post:
+      summary: Marquer une alerte comme reviewée ou rejetée (responsable/admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [open, reviewed, dismissed] }
+      responses:
+        '200': { description: Alerte mise à jour }
+  /backoffice/disputes:
+    get:
+      summary: Lister les litiges (responsable/admin)
+      responses:
+        '200': { description: Liste des litiges avec paiement associé }
+  /backoffice/disputes/{id}/resolve:
+    post:
+      summary: Trancher un litige (verser ou rembourser)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Décision tracée et journalisée }

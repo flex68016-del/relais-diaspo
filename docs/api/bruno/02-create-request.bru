@@ -1,0 +1,30 @@
+meta {
+  name: Create Course Request
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/requests
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "type": "course",
+    "title": "Provisions du mois pour maman",
+    "description": "Riz 25kg, huile 5L, tomates, poisson fumé au marché d'Adawlato",
+    "budget_max_xof": 45000,
+    "city": "Lomé",
+    "payload": {
+      "items": ["Riz parfumé 25kg", "Huile végétale 5L", "Tomates fraîches 3kg"],
+      "delivery_zone": "Tokoin Tamé",
+      "deadline_hours": 24
+    }
+  }
+}

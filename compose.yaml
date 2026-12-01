@@ -1,0 +1,181 @@
+services:
+  waf:
+    image: owasp/modsecurity-crs:4.25.2-nginx-lts
+    container_name: relais-waf
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-80}:8080"
+      - "${APP_TLS_PORT:-443}:8443"
+    environment:
+      BACKEND: "http://nginx:8080"
+      MODSEC_RULE_ENGINE: "${MODSEC_RULE_ENGINE:-On}"
+      PARANOIA: "1"
+      ALLOWED_METHODS: "GET HEAD POST OPTIONS PUT PATCH DELETE"
+      ALLOWED_REQUEST_CONTENT_TYPE: "|application/x-www-form-urlencoded| |multipart/form-data| |text/xml| |application/xml| |application/json| |text/plain|"
+    volumes:
+      - ./docker/waf/custom-rules.conf:/etc/modsecurity.d/owasp-crs/rules/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:ro
+    depends_on:
+      nginx:
+        condition: service_healthy
+    networks:
+      - edge
+      - app
+
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: relais-livekit
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml --dev
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+    volumes:
+      - ./docker/livekit/livekit.yaml:/etc/livekit.yaml:ro
+    networks:
+      - edge
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: relais-nginx
+    restart: unless-stopped
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./api/public:/var/www/api/public:ro
+      - web_dist:/var/www/web:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - app
+
+  api:
+    build:
+      context: ./api
+      dockerfile: ../docker/php/Dockerfile
+    container_name: relais-api
+    restart: unless-stopped
+    env_file:
+      - ./api/.env
+    volumes:
+      - ./api:/var/www/api
+      - api_storage:/var/www/api/storage/app/private
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app
+      - data
+
+  reverb:
+    build:
+      context: ./api
+      dockerfile: ../docker/php/Dockerfile
+    container_name: relais-reverb
+    restart: unless-stopped
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    env_file:
+      - ./api/.env
+    volumes:
+      - ./api:/var/www/api
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app
+      - data
+
+  worker:
+    build:
+      context: ./api
+      dockerfile: ../docker/php/Dockerfile
+    container_name: relais-worker
+    restart: unless-stopped
+    command: php artisan queue:work redis --sleep=3 --tries=3
+    env_file:
+      - ./api/.env
+    volumes:
+      - ./api:/var/www/api
+      - api_storage:/var/www/api/storage/app/private
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app
+      - data
+
+  web-builder:
+    image: node:24-alpine
+    container_name: relais-web-builder
+    working_dir: /app
+    command: sh -c "npm ci && npm run build && cp -r dist/* /dist/"
+    volumes:
+      - ./web:/app
+      - web_dist:/dist
+    networks:
+      - app
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: relais-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${DB_DATABASE:-relais_diaspora}"
+      POSTGRES_USER: "${DB_USERNAME:-relais}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-relais_secret_dev}"
+    volumes:
+      - pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-relais} -d ${DB_DATABASE:-relais_diaspora}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - data
+
+  redis:
+    image: redis:7-alpine
+    container_name: relais-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - data
+
+networks:
+  edge:
+    driver: bridge
+  app:
+    driver: bridge
+    internal: true
+  data:
+    driver: bridge
+    internal: true
+
+volumes:
+  pg_data:
+  redis_data:
+  api_storage:
+  web_dist:

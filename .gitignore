@@ -1,0 +1,13 @@
+.env
+api/.env
+api/vendor/
+api/node_modules/
+api/storage/*.key
+api/storage/app/private/*
+!api/storage/app/private/.gitkeep
+web/node_modules/
+web/dist/
+web/playwright-report/
+web/test-results/
+.DS_Store
+Thumbs.db

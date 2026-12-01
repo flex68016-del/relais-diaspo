@@ -1,0 +1,21 @@
+meta {
+  name: Send Chat Message
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/missions/1/messages
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "body": "Bonjour, j'ai bien acheté les articles pour 42000 FCFA."
+  }
+}
