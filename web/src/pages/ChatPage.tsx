@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldAlert } from 'lucide-react';
 import { fetchMessages, sendMessage } from '../lib/api/missions';
 import { useAuth } from '../lib/auth';
+import { getEcho, MESSAGE_SENT_EVENT } from '../lib/echo';
 import { errorMessage, formatDateTime } from '../lib/utils';
 import type { ChatMessage } from '../types';
 import { Alert, Button, Card, Spinner } from '../components/ui';
@@ -42,15 +43,35 @@ export default function ChatPage() {
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendWarning, setSendWarning] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [echoReady, setEchoReady] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
+
+  // Temps réel via Reverb (canal privé mission.{id}) ; si Echo est indisponible
+  // ou si la souscription échoue, on conserve le polling de secours.
+  useEffect(() => {
+    if (!Number.isFinite(missionId)) return;
+    const echo = getEcho();
+    if (!echo) return;
+
+    const channel = echo.private(`mission.${missionId}`);
+
+    channel.listen(MESSAGE_SENT_EVENT, () => {
+      void queryClient.invalidateQueries({ queryKey: ['messages', missionId] });
+    });
+    channel.subscribed(() => setEchoReady(true));
+    channel.error(() => setEchoReady(false));
+
+    return () => {
+      setEchoReady(false);
+      echo.leave(`mission.${missionId}`);
+    };
+  }, [missionId, queryClient]);
 
   const query = useQuery({
     queryKey: ['messages', missionId],
     queryFn: () => fetchMessages(missionId),
     enabled: Number.isFinite(missionId),
-    // TODO: remplacer le polling par Echo/Reverb (canal mission.{id}) quand le
-    // backend exposera les événements .env.broadcast sur /broadcasting/auth.
-    refetchInterval: 5_000,
+    refetchInterval: echoReady ? false : 5_000,
   });
 
   useEffect(() => {

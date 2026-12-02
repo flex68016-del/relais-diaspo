@@ -5,6 +5,7 @@ storage/logs/*.log
 storage/logs/*.old
 .phpunit.cache
 .phpunit.result.cache
+bootstrap/cache/*.php
 node_modules
 tests
 *.md

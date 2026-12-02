@@ -53,57 +53,112 @@
 
 ## J3 — 2 décembre 2026
 
-_(à compléter)_
+**Fait**
+- API Laravel 13 complète : routes `/api/v1` enregistrées (auth + OTP, requests/offers, missions/steps/deliver, messages, call-token, payments, webhooks PSP, backoffice), policies par rôle et par objet, câblage Sanctum.
+- Modules métier finalisés : `Payment` (machine à états séquestre + webhook HMAC-SHA256 + `Idempotency-Key` + `lockForUpdate` + journal `payment_ledger_entries` append-only) et `Moderation` (`ContactDetectorService` : normalisation Unicode/homoglyphes, scoring, détection multi-messages).
+- PWA React 19 complète : pages auth, demandes, missions, chat temps réel (Reverb), appel LiveKit, écrans paiement — commit `feat(web)`.
+- 6 diagrammes Mermaid extraits en fichiers `.mmd` autonomes dans `docs/diagrams/` (commit `docs:`).
 
-- **Fait** :
-- **Bloqué** :
-- **Compris** :
-- **Prochaine étape** :
+**Bloqué**
+- Premier `docker compose up` : le bind mount du code source empêchait le fonctionnement des images — corrigé en J4 (copie du code dans l'image + volume nommé pour `storage`).
+
+**Compris**
+- Le WAF frontal ne voit pas le contenu WebSocket : la modération doit systématiquement passer par l'API avant diffusion Reverb.
+
+**Prochaine étape (J4)**
+- Stabiliser l'environnement Docker local, écrire les tests Pest des transitions critiques et du corpus de détection.
+
+---
 
 ## J4 — 3 décembre 2026
 
-_(à compléter)_
+**Fait**
+- Fix Docker : code copié dans l'image au build + `storage` isolé en volume nommé (commit `fix(docker)`) — l'app démarre proprement avec `docker compose up --build`.
+- Tests Pest backend : transitions de la machine à états paiement, idempotence webhook, policies, rate limiting (`RateLimitTest`), fuite de contacts (`NoContactLeakTest`).
+- Corpus de détection : 60 messages (30 à bloquer / 30 légitimes) dans `api/tests/fixtures/detection-corpus.json` — rappel 100 %, précision 100 % mesurés (cibles ≥ 90 % / ≥ 85 %).
 
-- **Fait** :
-- **Bloqué** :
-- **Compris** :
-- **Prochaine étape** :
+**Bloqué**
+- Lighthouse (PWA/perf/a11y) pas encore mesuré — reporté à J7.
+
+**Compris**
+- Les volumes nommés Docker sont plus fiables que les bind mounts Windows pour `storage` (permissions + perfs).
+
+**Prochaine étape (J5)**
+- Finaliser la couverture de tests frontend (Vitest) et les tests E2E Playwright des parcours critiques.
+
+---
 
 ## J5 — 4 décembre 2026
 
-_(à compléter)_
+**Fait**
+- Tests Vitest + Testing Library : client API, composants UI, utilitaires — 22 tests verts.
+- Tests Playwright E2E : smoke tests du parcours critique (page de connexion, consentement Loi 2019-014 à l'inscription).
+- Rate limiting affiné sur auth/OTP/chat/paiement (Redis) ; en-têtes Nginx et proxy `/api` / `/app` (WebSocket Reverb) ajustés.
 
-- **Fait** :
-- **Bloqué** :
-- **Compris** :
-- **Prochaine étape** :
+**Bloqué**
+- Captures PWA installée et écran offline à produire.
+
+**Compris**
+- Le consentement Loi 2019-014 est vérifié dès l'inscription côté E2E — la conformité n'est pas qu'une case dans un tableau.
+
+**Prochaine étape (J6)**
+- Passe qualité : Pint + Larastan, ESLint + typecheck, vérification de la couverture, relecture checklist sécurité.
+
+---
 
 ## J6 — 5 décembre 2026
 
-_(à compléter)_
+**Fait**
+- Passe qualité complète : Pint + Larastan côté API, ESLint + typecheck côté web, CI GitHub Actions vérifiée (gitleaks → backend QA → frontend QA → build image + Trivy).
+- Relecture `docs/securite/00-checklist-securite.md` : secrets hors code, entrées validées (FormRequests), requêtes paramétrées, pas de protection contournée.
+- Corpus de détection enrichi et seuils confirmés sur les 60 messages.
 
-- **Fait** :
-- **Bloqué** :
-- **Compris** :
-- **Prochaine étape** :
+**Bloqué**
+- Appel LiveKit : TURN non encore configuré — le masquage des IP reste à démontrer.
+
+**Compris**
+- La checklist sécurité sert de garde-fou avant chaque commit sensible (auth, paiement, chat).
+
+**Prochaine étape (J7)**
+- Captures d'écran (PWA, chat masqué, états paiement), mesure Lighthouse, push GitHub final.
+
+---
 
 ## J7 — 6 décembre 2026
 
-_(à compléter)_
+**Fait**
+- Push du dépôt sur GitHub (`flex68016-del/relais-diaspora`) — CI vérifiée verte.
+- Export des 6 diagrammes Mermaid en PNG via mermaid-cli (config Puppeteer pointant sur Chrome local, `--no-sandbox`) dans `docs/diagrams/`.
+- Mesures Lighthouse : en cours.
 
-- **Fait** :
-- **Bloqué** :
-- **Compris** :
-- **Prochaine étape** :
+**Bloqué**
+- Captures PWA installée / écran offline : en cours.
+
+**Compris**
+- mermaid-cli a besoin d'un Chrome/Chromium local sur Windows : `puppeteer-config.json` avec `executablePath` contourne le téléchargement de chrome-headless-shell.
+
+**Prochaine étape (J8)**
+- Générer le support de soutenance (PPTX + PDF) à partir du plan `docs/rapport/00-sources-rapport.md`, répétition du parcours démo.
+
+---
 
 ## J8 — 7 décembre 2026
 
-_(à compléter)_
+**Fait**
+- Script de génération du rapport `docs/rapport/generer_rapport.py` : 17 slides conformes au plan (titre, contexte, solution, personas, architecture, MCD, STRIDE, détection contacts, paiement séquestre, cycle mission, PWA, LiveKit, conformité 2019-014, tests, DevOps, démo, bilan).
+- `rapport-relais-diaspora.pptx` + `rapport-relais-diaspora.pdf` générés (python-pptx + reportlab, images des 6 diagrammes intégrées).
+- Relecture des chiffres : 31/31 Pest, 22/22 Vitest, 2 smoke Playwright, corpus 60 → rappel/précision 100 % ; « en cours » marqué pour Lighthouse et captures PWA.
 
-- **Fait** :
-- **Bloqué** :
-- **Compris** :
-- **Prochaine étape** :
+**Bloqué**
+- Aucun.
+
+**Compris**
+- Un script Python unique (spec de slides partagée) permet de régénérer PPTX et PDF après chaque modification de contenu — pas de dépendance Office/LibreOffice.
+
+**Prochaine étape (J9)**
+- Livraison finale : relecture binôme du rapport, répétition chronométrée (~15 min), corrections éventuelles.
+
+---
 
 ## J9 — 8 décembre 2026 (livraison)
 

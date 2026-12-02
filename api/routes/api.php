@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\MissionController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PspWebhookController;
 use App\Http\Controllers\Api\V1\RequestController;
+use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,8 +16,8 @@ use Illuminate\Support\Facades\Route;
 | Routes publiques (montées sous /api/v1 via apiPrefix dans bootstrap/app.php)
 |--------------------------------------------------------------------------
 */
-Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::post('/webhooks/psp', [PspWebhookController::class, 'store']);
 
 /*
@@ -28,7 +29,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::delete('/auth/me', [AuthController::class, 'deleteMe']);
-    Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp']);
+    Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:5,1');
+
+    // Autorisation des canaux privés Reverb (protocole Pusher) pour le SPA.
+    Route::match(['get', 'post'], '/broadcasting/auth', [BroadcastController::class, 'authenticate']);
 
     Route::get('/requests', [RequestController::class, 'index']);
     Route::post('/requests', [RequestController::class, 'store']);
@@ -41,12 +45,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/missions/{mission}/steps/{step}/proof', [MissionController::class, 'proofFile']);
     Route::post('/missions/{mission}/deliver', [MissionController::class, 'deliver']);
     Route::get('/missions/{mission}/messages', [ChatController::class, 'index']);
-    Route::post('/missions/{mission}/messages', [ChatController::class, 'store']);
+    Route::post('/missions/{mission}/messages', [ChatController::class, 'store'])->middleware('throttle:30,1');
     Route::post('/missions/{mission}/call-token', [CallController::class, 'callToken']);
 
-    Route::post('/payments', [PaymentController::class, 'store']);
-    Route::post('/payments/{payment}/confirm', [PaymentController::class, 'confirm']);
-    Route::post('/payments/{payment}/dispute', [PaymentController::class, 'dispute']);
+    Route::post('/payments', [PaymentController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('/payments/{payment}/confirm', [PaymentController::class, 'confirm'])->middleware('throttle:10,1');
+    Route::post('/payments/{payment}/dispute', [PaymentController::class, 'dispute'])->middleware('throttle:10,1');
 
     /*
     |--------------------------------------------------------------------------

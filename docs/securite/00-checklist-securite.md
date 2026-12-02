@@ -22,8 +22,8 @@
 | Upload de fichiers contrôlé (type + taille) | `MissionController::addStep` : `mimes:jpg,jpeg,png,pdf`, `max:5120`, stockage disque `local` privé | Fait |
 | Requêtes SQL paramétrées (pas d'injection) | Eloquent/Query Builder partout ; aucun `DB::raw` ni concaténation d'entrées | Fait |
 | Échappement XSS | Réponses JSON ; `body_filtered` produit côté serveur ; pas de HTML rendu côté API | Fait |
-| En-têtes sécurité HTTP | `docker/nginx/default.conf` : `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | Fait |
-| CSP | Non configurée dans `default.conf` | À prouver |
+| En-têtes sécurité HTTP | `docker/nginx/default.conf` : `X-Frame-Options DENY`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy` | Fait |
+| CSP | `docker/nginx/default.conf` : `default-src 'self'`, `script-src 'self'` (aucun script inline : SW enregistré via `virtual:pwa-register` dans `web/src/main.tsx`), `style-src 'self' 'unsafe-inline'` (styles inline React), `img-src 'self' data: blob:`, `connect-src 'self' ws: wss: http: https:` (Reverb WebSocket + LiveKit), `object-src 'none'`, `frame-ancestors 'none'` | Fait |
 
 ## 3. Détection de contacts & abus
 
@@ -33,7 +33,7 @@
 | Journalisation des alertes + restriction automatique | `ChatController::store` crée `ModerationAlert` ; `restricted_until` = +7 j après 3 alertes/7 j ; `User::isRestricted()` | Fait |
 | Anti-rejeu webhooks PSP | `PaymentStateMachine::verifyWebhookSignature` : HMAC-SHA256 + fenêtre timestamp 300 s + `hash_equals` | Fait |
 | Idempotence paiements | `payments.idempotency_key` (unique), `handlePspWebhook` idempotent, `lockForUpdate` en transaction | Fait |
-| Rate limiting (auth, OTP, chat, paiement) | Documenté (`throttle:auth`, `throttle:chat`, `throttle:payment` dans `docs/conception/03-architecture-securite.md`) mais **aucun middleware throttle dans le code** ; Redis présent pour ça | À prouver |
+| Rate limiting (auth, OTP, chat, paiement) | Middleware `throttle` dans `api/routes/api.php` : register/login/verify-otp `throttle:5,1`, messages `throttle:30,1`, paiements `throttle:10,1` ; test 429 dans `api/tests/Feature/RateLimitTest.php` | Fait |
 | Détection avant diffusion temps réel | `ChatController` filtre avant `Message::create` ; le WAF ne voit pas le WebSocket (ADR-0002) | Fait |
 
 ## 4. WAF & périmètre réseau
@@ -65,7 +65,7 @@
 | Tampering (montants, rejeu) | Montants calculés serveur ; `Idempotency-Key` ; ledger append-only | Fait |
 | Repudiation (remise/fonds) | Code de remise haché + OTP intervenant + audit log | Fait |
 | Information disclosure | DTO sans coordonnées ; masquage serveur ; disque privé | Fait |
-| Denial of service | WAF CRS + Redis (rate limit **à prouver**, voir §3) | En cours |
+| Denial of service | WAF CRS + rate limiting `throttle` sur auth/OTP/chat/paiements (`api/routes/api.php`) | Fait |
 | Elevation of privilege | Checks de rôle inline ; Policies Pest **à prouver** | En cours |
 
 ## 7. Données personnelles — Loi togolaise n° 2019-014
@@ -81,6 +81,6 @@
 
 ## Synthèse
 
-- **Fait** : socle solide (hachage, Sanctum, pseudonymat, validation, modération, WAF, HMAC, idempotence, anonymisation).
-- **En cours** : policies dédiées, bascule WAF `DetectionOnly`→`On` à rejouer, rate limiting à câbler.
-- **À prouver** : rate limiting effectif, CSP, purge EXIF, conservation, TURN LiveKit (aucun bloc `turn:` dans `docker/livekit/livekit.yaml`), secrets de production.
+- **Fait** : socle solide (hachage, Sanctum, pseudonymat, validation, modération, WAF, HMAC, idempotence, anonymisation, rate limiting, CSP).
+- **En cours** : policies dédiées, bascule WAF `DetectionOnly`→`On` à rejouer.
+- **À prouver** : purge EXIF, conservation, TURN LiveKit (aucun bloc `turn:` dans `docker/livekit/livekit.yaml`), secrets de production.
