@@ -1,0 +1,10 @@
+.env
+.env.backup
+.env.production
+storage/logs/*.log
+storage/logs/*.old
+.phpunit.cache
+.phpunit.result.cache
+node_modules
+tests
+*.md

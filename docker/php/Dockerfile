@@ -32,6 +32,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN addgroup -g 1000 appgroup && adduser -u 1000 -G appgroup -s /bin/sh -D appuser
 
 WORKDIR /var/www/api
+COPY --chown=appuser:appgroup . /var/www/api
+
 USER appuser
 
 EXPOSE 9000
