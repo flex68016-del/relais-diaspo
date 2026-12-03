@@ -2,6 +2,13 @@ import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { getToken } from '../api/client';
 
+// Le connecteur Pusher de laravel-echo instancie le client global `Pusher`
+// (pas d'import direct dans le bundle) : il doit être exposé sur window.
+const w = window as unknown as { Pusher?: unknown };
+if (typeof window !== 'undefined' && !w.Pusher) {
+  w.Pusher = Pusher;
+}
+
 /**
  * Nom de l'événement broadcasté par App\Events\MessageSent
  * (broadcastAs non défini → nom = FQCN de la classe).
@@ -53,7 +60,6 @@ export function getEcho(): Echo<'reverb'> | null {
   echoInstance = new Echo<'reverb'>({
     broadcaster: 'reverb',
     key: appKey,
-    client: Pusher,
     wsHost: host,
     wsPort: port,
     wssPort: port,
