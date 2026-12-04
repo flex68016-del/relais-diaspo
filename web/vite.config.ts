@@ -56,9 +56,21 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
+<<<<<<< Updated upstream
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
+=======
+        target: 'http://localhost',
+        changeOrigin: true,
+      },
+      // WebSocket Reverb (protocole Pusher, endpoint /app/{key}) en dev.
+      '/app': {
+        target: 'http://localhost',
+        changeOrigin: true,
+        ws: true,
+      },
+>>>>>>> Stashed changes
     },
   },
 });

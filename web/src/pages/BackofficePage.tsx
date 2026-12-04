@@ -9,7 +9,7 @@ import {
   reviewIntervenant,
 } from '../lib/api/backoffice';
 import { useAuth } from '../lib/auth';
-import { errorMessage, formatDateTime, formatXof } from '../lib/utils';
+import { errorMessage, formatDateTime, formatXof, PAYMENT_STATUS_LABELS } from '../lib/utils';
 import type { DisputeEntry, IntervenantProfileEntry, ModerationAlert } from '../types';
 import { Alert, Badge, Button, Card, EmptyState, Spinner } from '../components/ui';
 import { Navigate } from 'react-router-dom';
@@ -81,8 +81,8 @@ function IntervenantsTab() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-slate-900">
-                    {item.user.pseudonym}
-                    <span className="ml-2 text-xs font-normal text-slate-500">#{item.user.id}</span>
+                    {item.pseudonym ?? `Utilisateur #${item.user_id}`}
+                    <span className="ml-2 text-xs font-normal text-slate-500">#{item.user_id}</span>
                   </p>
                   <p className="text-sm text-slate-600">{item.specialty}</p>
                   {item.review_note ? (
@@ -152,6 +152,11 @@ function AlertsTab() {
                   <p className="text-sm text-slate-600">
                     Utilisateur : {a.user.pseudonym} · Message #{a.message_id}
                   </p>
+                  {a.message_preview ? (
+                    <p className="mt-1 rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-600">
+                      « {a.message_preview} »
+                    </p>
+                  ) : null}
                   <p className="mt-1 text-xs text-slate-500">
                     Score : {a.score} · {formatDateTime(a.created_at)}
                   </p>
@@ -233,7 +238,8 @@ function DisputesTab() {
                   <p className="font-semibold text-slate-900">Litige #{d.id}</p>
                   <p className="text-sm text-slate-700">{d.reason}</p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {d.payment ? `Montant : ${formatXof(d.payment.amount_xof)} · ` : ''}
+                    {d.amount_xof ? `Montant : ${formatXof(d.amount_xof)} · ` : ''}
+                    {d.payment_status ? `${PAYMENT_STATUS_LABELS[d.payment_status]} · ` : ''}
                     {formatDateTime(d.created_at)}
                   </p>
                   {d.resolution_note ? (

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, getToken, setToken } from './client';
+import { ApiError, apiFetch, getToken, setToken, setUnauthorizedHandler } from './client';
 
 function mockJsonResponse(status: number, body: unknown) {
   return Promise.resolve(
@@ -13,6 +13,7 @@ function mockJsonResponse(status: number, body: unknown) {
 afterEach(() => {
   vi.unstubAllGlobals();
   setToken(null);
+  setUnauthorizedHandler(null);
 });
 
 describe('apiFetch', () => {
@@ -59,6 +60,17 @@ describe('apiFetch', () => {
   it('lève une ApiError sur 500', async () => {
     vi.stubGlobal('fetch', vi.fn(() => mockJsonResponse(500, {})));
     await expect(apiFetch('/boom')).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('purge le token et notifie le handler sur 401', async () => {
+    setToken('tok123');
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+    vi.stubGlobal('fetch', vi.fn(() => mockJsonResponse(401, { message: 'Non authentifié.' })));
+
+    await expect(apiFetch('/me')).rejects.toMatchObject({ status: 401 });
+    expect(getToken()).toBeNull();
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 });
 

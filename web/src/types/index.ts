@@ -109,6 +109,7 @@ export interface ModerationAlert {
   status: 'open' | 'reviewed' | 'dismissed';
   user: UserPublic;
   message_id: number;
+  message_preview?: string | null;
   created_at: string;
 }
 
@@ -126,16 +127,20 @@ export interface CallTokenResponse {
 
 export interface IntervenantProfileEntry {
   id: number;
-  user: UserPublic;
+  user_id: number;
+  pseudonym?: string | null;
   specialty: string;
   status: 'pending' | 'approved' | 'rejected';
   review_note?: string | null;
+  reviewed_at?: string | null;
   created_at?: string | null;
 }
 
 export interface DisputeEntry {
   id: number;
-  payment?: Payment | null;
+  payment_id: number;
+  amount_xof?: number | null;
+  payment_status?: PaymentStatus | null;
   reason: string;
   status: 'open' | 'resolved_release' | 'resolved_refund';
   opened_by?: UserPublic | null;
