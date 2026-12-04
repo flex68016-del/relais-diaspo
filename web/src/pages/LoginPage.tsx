@@ -100,7 +100,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] max-w-md flex-col justify-center py-8">
+    <main className="mx-auto flex min-h-[70dvh] max-w-md flex-col justify-center py-8">
       <div className="mb-6 text-center">
         <h1 className="text-2xl font-bold text-slate-900">Relais Diaspora</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -151,7 +151,7 @@ export default function LoginPage() {
                   setError(null);
                 }}
                 className={`min-h-10 rounded-lg text-sm font-semibold transition-colors ${
-                  mode === m ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500'
+                  mode === m ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600'
                 }`}
               >
                 {m === 'login' ? 'Connexion' : 'Inscription'}
@@ -271,6 +271,6 @@ export default function LoginPage() {
           )}
         </Card>
       )}
-    </div>
+    </main>
   );
 }

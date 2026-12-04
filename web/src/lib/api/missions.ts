@@ -50,11 +50,12 @@ export interface SendMessageResult {
 }
 
 export async function sendMessage(missionId: number, body: string): Promise<SendMessageResult> {
-  const res = await apiFetch<{ data: ChatMessage; warning?: string | null }>(
+  // L'API imbrique `warning` dans `data` (voir ChatController@store).
+  const res = await apiFetch<{ data: ChatMessage }>(
     `/missions/${missionId}/messages`,
     { method: 'POST', body: JSON.stringify({ body }) },
   );
-  return { message: res.data, warning: res.warning ?? null };
+  return { message: res.data, warning: res.data.warning ?? null };
 }
 
 export async function fetchCallToken(missionId: number): Promise<CallTokenResponse> {

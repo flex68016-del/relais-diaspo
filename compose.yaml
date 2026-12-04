@@ -63,8 +63,7 @@ services:
     env_file:
       - ./api/.env
     volumes:
-      - ./api:/var/www/api
-      - api_storage:/var/www/api/storage/app/private
+      - api_storage:/var/www/api/storage
     depends_on:
       postgres:
         condition: service_healthy
@@ -89,7 +88,7 @@ services:
     env_file:
       - ./api/.env
     volumes:
-      - ./api:/var/www/api
+      - api_storage:/var/www/api/storage
     depends_on:
       api:
         condition: service_healthy
@@ -109,8 +108,7 @@ services:
     env_file:
       - ./api/.env
     volumes:
-      - ./api:/var/www/api
-      - api_storage:/var/www/api/storage/app/private
+      - api_storage:/var/www/api/storage
     depends_on:
       api:
         condition: service_healthy

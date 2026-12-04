@@ -52,7 +52,8 @@ class PspSimulator
     public function dispatch(Payment $payment, string $status): array
     {
         $webhook = $this->buildWebhook($payment, $status);
-        $url = rtrim((string) config('app.url'), '/').'/api/v1/webhooks/psp';
+        $baseUrl = config('services.psp.webhook_url') ?: config('app.url');
+        $url = rtrim((string) $baseUrl, '/').'/api/v1/webhooks/psp';
 
         $response = Http::withHeaders([
             'X-PSP-Signature' => $webhook['signature'],

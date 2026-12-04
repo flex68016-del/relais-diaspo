@@ -43,6 +43,7 @@ return [
 
     'psp' => [
         'webhook_secret' => env('PSP_WEBHOOK_SECRET', 'relais_psp_hmac_secret_dev'),
+        'webhook_url' => env('PSP_WEBHOOK_URL'),
     ],
 
 ];
