@@ -40,7 +40,9 @@ export default defineConfig({
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/v1/requests') || url.pathname.startsWith('/api/v1/missions'),
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/api/v1/requests') ||
+              url.pathname.startsWith('/api/v1/missions'),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'relais-api-cache',
@@ -56,11 +58,6 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-<<<<<<< Updated upstream
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-      },
-=======
         target: 'http://localhost',
         changeOrigin: true,
       },
@@ -70,7 +67,6 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
       },
->>>>>>> Stashed changes
     },
   },
 });
