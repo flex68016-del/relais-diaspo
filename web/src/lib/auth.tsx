@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getToken } from '../api/client';
+import { getToken, setUnauthorizedHandler } from '../api/client';
 import {
   fetchMe,
   login as apiLogin,
@@ -55,6 +55,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     localStorage.removeItem(USER_CACHE_KEY);
   }, []);
+
+  // Purge la session locale dès qu'une réponse 401 arrive (token révoqué
+  // ou expiré) : RequireAuth renverra vers /login au prochain rendu.
+  useEffect(() => {
+    setUnauthorizedHandler(clearUser);
+    return () => setUnauthorizedHandler(null);
+  }, [clearUser]);
 
   // Au montage : si un token existe, on recharge le profil depuis l'API.
   useEffect(() => {

@@ -23,6 +23,16 @@ export function setToken(token: string | null): void {
   }
 }
 
+/**
+ * Callback invoqué sur toute réponse 401 : AuthProvider l'utilise pour
+ * purger la session locale ; RequireAuth redirige ensuite vers /login.
+ */
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit & { idempotencyKey?: string } = {},
@@ -49,6 +59,10 @@ export async function apiFetch<T>(
   });
 
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    setToken(null);
+    unauthorizedHandler?.();
+  }
   if (!res.ok) {
     throw new ApiError(
       data?.message || data?.error?.message || `Erreur HTTP ${res.status}`,

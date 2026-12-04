@@ -40,7 +40,9 @@ export default defineConfig({
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/v1/requests') || url.pathname.startsWith('/api/v1/missions'),
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/api/v1/requests') ||
+              url.pathname.startsWith('/api/v1/missions'),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'relais-api-cache',
@@ -56,12 +58,12 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8090',
+        target: 'http://localhost',
         changeOrigin: true,
       },
       // WebSocket Reverb (protocole Pusher, endpoint /app/{key}) en dev.
       '/app': {
-        target: 'http://localhost:8090',
+        target: 'http://localhost',
         changeOrigin: true,
         ws: true,
       },
