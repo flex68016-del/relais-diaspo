@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getToken } from '../api/client';
 import { addMissionStep, deliverMission, fetchMission } from '../lib/api/missions';
@@ -43,29 +44,29 @@ function StepTimeline({ mission }: { mission: Mission }) {
   };
 
   if (steps.length === 0) {
-    return <p className="text-sm text-slate-500">Aucune étape déclarée pour le moment.</p>;
+    return <p className="text-sm text-muted">Aucune étape déclarée pour le moment.</p>;
   }
 
   return (
-    <ol className="relative flex flex-col gap-4 border-l-2 border-teal-100 pl-5">
+    <ol className="relative flex flex-col gap-4 border-l-2 border-line pl-5">
       {steps.map((s) => (
         <li key={s.id} className="relative">
           <span
-            className="absolute -left-[1.45rem] top-1 h-3 w-3 rounded-full bg-teal-600 ring-4 ring-teal-50"
+            className="absolute -left-[1.45rem] top-1 h-3 w-3 rounded-full bg-brand-700 ring-4 ring-brand-50"
             aria-hidden
           />
-          <p className="text-sm font-semibold text-slate-900">
+          <p className="text-sm font-display font-extrabold text-ink-900">
             {STEP_TYPE_LABELS[s.step_type] ?? s.step_type}
           </p>
-          <p className="text-sm text-slate-600">{s.note}</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="text-sm text-muted">{s.note}</p>
+          <p className="mt-1 text-xs text-muted">
             {s.actor.pseudonym} · {formatDateTime(s.created_at)}
           </p>
           {s.proof_url ? (
             <button
               type="button"
               onClick={() => void openProof(s)}
-              className="mt-1 min-h-9 text-xs font-semibold text-teal-700 underline"
+              className="mt-1 min-h-9 text-xs font-semibold text-brand-700 underline"
             >
               Voir la preuve
             </button>
@@ -106,11 +107,11 @@ function StepForm({ missionId, onDone }: { missionId: number; onDone: () => void
   };
 
   return (
-    <Card className="border-teal-200">
-      <h3 className="mb-3 font-semibold text-slate-900">Déclarer une étape</h3>
+    <Card className="border-brand-300">
+      <h3 className="mb-3 font-display font-extrabold text-ink-900">Déclarer une étape</h3>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <label htmlFor="step-type" className="text-sm font-medium text-slate-700">
+          <label htmlFor="step-type" className="text-sm font-medium text-ink-800">
             Étape
           </label>
           <select
@@ -121,7 +122,7 @@ function StepForm({ missionId, onDone }: { missionId: number; onDone: () => void
                 e.target.value as 'in_progress' | 'proof_submitted' | 'on_the_way' | 'delivered',
               )
             }
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/30"
+            className="min-h-11 rounded-xl border border-line bg-white px-3 py-2.5 text-base focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
           >
             {(['in_progress', 'proof_submitted', 'on_the_way', 'delivered'] as const).map((t) => (
               <option key={t} value={t}>
@@ -139,7 +140,7 @@ function StepForm({ missionId, onDone }: { missionId: number; onDone: () => void
           required
         />
         <div className="flex flex-col gap-1">
-          <label htmlFor="step-proof" className="text-sm font-medium text-slate-700">
+          <label htmlFor="step-proof" className="text-sm font-medium text-ink-800">
             Preuve (photo ou reçu, optionnel)
           </label>
           <input
@@ -148,7 +149,7 @@ function StepForm({ missionId, onDone }: { missionId: number; onDone: () => void
             type="file"
             accept="image/jpeg,image/png,application/pdf"
             onChange={(e) => setProof(e.target.files?.[0] ?? null)}
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-teal-800"
+            className="min-h-11 rounded-xl border border-line bg-white px-3 py-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand-800"
           />
         </div>
         {error ? <Alert>{error}</Alert> : null}
@@ -220,33 +221,78 @@ export default function MissionDetailPage() {
 
   return (
     <div className="flex flex-col gap-4 pb-8">
+      <Link
+        to="/"
+        className="inline-flex w-fit items-center gap-1 text-sm font-bold text-brand-700 hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        Retour au suivi
+      </Link>
+
+      <div>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">
+          Missions / Suivi
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-extrabold text-ink-900">Suivi de la mission</h1>
+        <p className="mt-1 text-sm text-muted">
+          Consultez la chronologie, les preuves et la validation de remise au même endroit.
+        </p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <MissionStatusBadge status={mission.status} />
         {offlineMission && !query.data ? <Badge tone="amber">Hors connexion (cache)</Badge> : null}
       </div>
 
       <Card>
-        <h1 className="text-lg font-semibold text-slate-900">
+        <h2 className="font-display text-lg font-extrabold text-ink-900">
           {mission.request?.title ?? `Mission #${mission.id}`}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        </h2>
+        <p className="mt-1 text-sm text-muted">
           Client : {mission.client.pseudonym} · Intervenant : {mission.intervenant.pseudonym}
         </p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
           <Meta label="Ville" value={mission.request?.city ?? '—'} />
           <Meta label="Budget max" value={mission.request ? `${mission.request.budget_max_xof.toLocaleString('fr-FR')} FCFA` : '—'} />
         </dl>
 
-        {/* Progression */}
+        {/* Chronologie numérotée des statuts */}
         <div className="mt-4">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Progression</p>
-          <ol className="flex flex-wrap gap-1.5">
-            {MISSION_STATUS_ORDER.map((s, i) => (
-              <li key={s}>
-                <Badge tone={i <= currentIndex ? 'teal' : 'slate'}>{MISSION_STATUS_LABELS[s]}</Badge>
-              </li>
-            ))}
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">
+            Chronologie des statuts
+          </p>
+          <p className="mb-2 text-xs text-muted">
+            Les changements de statut s’affichent avec leur date et leur heure.
+          </p>
+          <ol className="flex flex-col gap-1.5">
+            {MISSION_STATUS_ORDER.map((s, i) => {
+              const done = i < currentIndex;
+              const current = i === currentIndex;
+              return (
+                <li key={s} className="flex items-center gap-2.5">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      done
+                        ? 'bg-brand-700 text-white'
+                        : current
+                          ? 'bg-gold-400 text-ink-900'
+                          : 'bg-canvas text-muted'
+                    }`}
+                    aria-hidden
+                  >
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className={`text-sm ${current ? 'font-bold text-ink-900' : done ? 'text-ink-800' : 'text-muted'}`}>
+                    {MISSION_STATUS_LABELS[s]}
+                  </span>
+                  {current ? <span className="text-xs font-bold text-gold-500">(en cours)</span> : null}
+                </li>
+              );
+            })}
           </ol>
+          {mission.status === 'cancelled' ? (
+            <p className="mt-2 text-sm font-bold text-muted">Annulée · état de sortie du parcours</p>
+          ) : null}
         </div>
       </Card>
 
@@ -272,7 +318,11 @@ export default function MissionDetailPage() {
 
       {isClient && !['delivered', 'confirmed', 'cancelled'].includes(mission.status) ? (
         <Card>
-          <h2 className="mb-3 font-semibold text-slate-900">Valider la remise</h2>
+          <h2 className="font-display font-extrabold text-ink-900">Validation de la remise</h2>
+          <p className="mt-1 text-sm text-muted">
+            Une mission livrée peut être confirmée avec son code de remise. Le code valide la
+            remise, pas le paiement.
+          </p>
           <form
             className="flex flex-col gap-3"
             onSubmit={(e: FormEvent) => {
@@ -306,8 +356,14 @@ export default function MissionDetailPage() {
       ) : null}
 
       <Card>
-        <h2 className="mb-3 font-semibold text-slate-900">Étapes de la mission</h2>
-        <StepTimeline mission={mission} />
+        <h2 className="font-display font-extrabold text-ink-900">Preuves</h2>
+        <p className="mt-1 text-sm text-muted">
+          Reçu d’achat, compte rendu, rapports photos ou photos datées selon le type de demande.
+          Les photos de construction indiquent leur date de prise de vue.
+        </p>
+        <div className="mt-3">
+          <StepTimeline mission={mission} />
+        </div>
       </Card>
 
       <PaymentPanel mission={mission} />

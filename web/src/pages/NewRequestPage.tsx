@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Briefcase, ChartColumn, Home, Lock, Plus, Trash2, Wallet } from 'lucide-react';
 import { createRequest } from '../lib/api/requests';
 import { useAuth } from '../lib/auth';
 import { errorMessage } from '../lib/utils';
@@ -18,11 +18,11 @@ interface Milestone {
   amount_xof: string;
 }
 
-const TYPE_OPTIONS: { value: RequestType; label: string; hint: string }[] = [
-  { value: 'course', label: 'Course', hint: 'Courses, achats et livraisons à faire.' },
-  { value: 'service', label: 'Service', hint: 'Services à domicile ou en déplacement.' },
-  { value: 'maison', label: 'Garde de maison', hint: 'Surveillance et entretien pendant votre absence.' },
-  { value: 'construction', label: 'Construction', hint: 'Travaux, rénovation et chantiers.' },
+const TYPE_OPTIONS: { value: RequestType; label: string; hint: string; icon: typeof Wallet }[] = [
+  { value: 'course', label: 'Courses', hint: 'Articles à acheter, budget plafond et reçu.', icon: Wallet },
+  { value: 'service', label: 'Services', hint: 'Intervention, rendez-vous et compte rendu.', icon: Briefcase },
+  { value: 'maison', label: 'Maisons vides', hint: 'Surveillance, candidatures et rapports photos.', icon: Home },
+  { value: 'construction', label: 'Construction', hint: 'Travaux, devis et photos datées.', icon: ChartColumn },
 ];
 
 export default function NewRequestPage() {
@@ -135,37 +135,67 @@ export default function NewRequestPage() {
 
   return (
     <div className="flex flex-col gap-4 pb-8">
+      <Link
+        to="/"
+        className="inline-flex w-fit items-center gap-1 text-sm font-bold text-brand-700 hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        Mes demandes
+      </Link>
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Nouvelle demande</h1>
-        <p className="text-sm text-slate-600">
-          Décrivez votre besoin. Votre adresse exacte n'est visible qu'après attribution d'un intervenant.
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">
+          Espace client / Publication
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-extrabold text-ink-900">Nouvelle demande</h1>
+        <p className="mt-1 text-sm text-muted">
+          Choisissez un type de demande pour ouvrir le formulaire adapté.
         </p>
       </div>
 
+      {/* Choix du type (écran 12) */}
       <Card>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium text-slate-700">Type de demande</legend>
-            <div className="grid grid-cols-2 gap-2">
-              {TYPE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={type === opt.value}
-                  onClick={() => setType(opt.value)}
-                  className={`min-h-11 rounded-xl border px-3 py-2 text-left transition-colors ${
-                    type === opt.value
-                      ? 'border-teal-700 bg-teal-50 text-teal-800'
-                      : 'border-slate-300 bg-white text-slate-700 hover:border-teal-600'
-                  }`}
-                >
-                  <span className="block text-sm font-semibold">{opt.label}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{opt.hint}</span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
+        <h2 className="font-display font-extrabold text-ink-900">Les quatre types de demandes</h2>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {TYPE_OPTIONS.map((opt) => {
+            const Icon = opt.icon;
+            const active = type === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setType(opt.value)}
+                className={`flex min-h-11 items-start gap-3 rounded-lg border p-3 text-left transition-colors ${
+                  active
+                    ? 'border-brand-700 bg-brand-50'
+                    : 'border-line bg-white hover:border-brand-600'
+                }`}
+              >
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${active ? 'bg-brand-700 text-white' : 'bg-canvas text-brand-700'}`}>
+                  <Icon className="h-4.5 w-4.5" aria-hidden />
+                </span>
+                <span>
+                  <span className={`block text-sm font-bold ${active ? 'text-brand-800' : 'text-ink-900'}`}>
+                    {opt.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">{opt.hint}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-4 flex items-start gap-3 rounded-xl bg-brand-50 p-3">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+          <p className="text-sm text-ink-800">
+            <strong>Publication sans coordonnées.</strong> Ne partagez pas de coordonnées
+            personnelles dans votre demande.
+          </p>
+        </div>
+      </Card>
 
+      <Card>
+        <h2 className="font-display font-extrabold text-ink-900">Informations à publier</h2>
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-5">
           <Field
             label="Titre"
             placeholder="Ex. : Courses au marché de Ganhi"
@@ -186,7 +216,7 @@ export default function NewRequestPage() {
           {type === 'course' ? (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-slate-700">Articles à acheter</span>
+                <span className="text-sm font-medium text-ink-800">Articles à acheter</span>
                 <Button
                   type="button"
                   variant="secondary"
@@ -231,7 +261,7 @@ export default function NewRequestPage() {
                     type="button"
                     variant="ghost"
                     aria-label={`Retirer l'article ${i + 1}`}
-                    className="min-h-11 min-w-11 text-slate-500"
+                    className="min-h-11 min-w-11 text-muted"
                     disabled={articles.length <= 1}
                     onClick={() => setArticles(articles.filter((_, j) => j !== i))}
                   >
@@ -313,7 +343,7 @@ export default function NewRequestPage() {
                 onChange={(e) => setQuote(e.target.value)}
               />
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-slate-700">Jalons de paiement</span>
+                <span className="text-sm font-medium text-ink-800">Jalons de paiement</span>
                 <Button
                   type="button"
                   variant="secondary"
@@ -348,7 +378,7 @@ export default function NewRequestPage() {
                     type="button"
                     variant="ghost"
                     aria-label={`Retirer le jalon ${i + 1}`}
-                    className="min-h-11 min-w-11 text-slate-500"
+                    className="min-h-11 min-w-11 text-muted"
                     disabled={milestones.length <= 1}
                     onClick={() => setMilestones(milestones.filter((_, j) => j !== i))}
                   >

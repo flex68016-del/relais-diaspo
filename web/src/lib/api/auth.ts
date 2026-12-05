@@ -49,6 +49,33 @@ export function deleteAccount(): Promise<{ message: string }> {
   return apiFetch('/auth/me', { method: 'DELETE' });
 }
 
+export interface ProfilePayload {
+  headline?: string | null;
+  bio?: string | null;
+  city?: string | null;
+  country?: string | null;
+  skills?: string[] | null;
+}
+
+export async function updateProfile(payload: ProfilePayload): Promise<AuthUser> {
+  const res = await apiFetch<{ user: AuthUser }>('/auth/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return res.user;
+}
+
+export async function updatePreferences(payload: {
+  mission_updates?: boolean;
+  weekly_summary?: boolean;
+}): Promise<AuthUser> {
+  const res = await apiFetch<{ user: AuthUser }>('/auth/preferences', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return res.user;
+}
+
 /** Enregistre le token retourné par login/register. */
 export function storeAuthToken(token: string): void {
   setToken(token);

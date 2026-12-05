@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
  * @property int $price_xof
  * @property int $estimated_hours
  * @property string $message
+ * @property string|null $attachment_path
+ * @property string|null $attachment_name
  * @property string $status
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -25,6 +27,8 @@ class Offer extends Model
         'price_xof',
         'estimated_hours',
         'message',
+        'attachment_path',
+        'attachment_name',
         'status',
     ];
 

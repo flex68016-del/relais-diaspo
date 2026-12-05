@@ -112,12 +112,18 @@
 - Passe qualité complète : Pint + Larastan côté API, ESLint + typecheck côté web, CI GitHub Actions vérifiée (gitleaks → backend QA → frontend QA → build image + Trivy).
 - Relecture `docs/securite/00-checklist-securite.md` : secrets hors code, entrées validées (FormRequests), requêtes paramétrées, pas de protection contournée.
 - Corpus de détection enrichi et seuils confirmés sur les 60 messages.
+- Alignement frontend sur la maquette Figma (39 écrans) : tokens Tailwind 4 (brand/ink/canvas/line), polices DM Sans + Manrope bundlées, refonte login, landing + à propos publiques, navigation par rôle, dashboards, comparateur d'offres, notifications, profil, paramètres, conversations.
+- Endpoints API ajoutés pour les écrans manquants : `PATCH /auth/profile`, `PATCH /auth/preferences`, `GET/POST /notifications*`, `GET /missions`, pièce jointe sur les offres (`POST /requests/{id}/offers` + `GET /offers/{id}/attachment`), `GET /backoffice/stats`.
+- Tests E2E Playwright ré-alignés sur la nouvelle UI : 4/4 verts (smoke, chat-moderation, course-complete).
 
 **Bloqué**
 - Appel LiveKit : TURN non encore configuré — le masquage des IP reste à démontrer.
+- Tests Pest non exécutés localement : dépendances dev absentes de l'image et hôte en PHP 8.2 (< 8.3 requis). `ProfileNotificationsTest.php` à valider dans un environnement PHP 8.3+.
 
 **Compris**
 - La checklist sécurité sert de garde-fou avant chaque commit sensible (auth, paiement, chat).
+- Le code API est cuit dans l'image Docker (commit be2b629) : après modification de `api/`, il faut `docker compose build api reverb worker` puis `up -d` — un simple restart conserve l'ancien code.
+- Le service `web-builder` (`npm ci` sur bind mount Windows) écrase `node_modules` avec des binaires Linux : le stopper avant `compose up` ou builder via volume dédié.
 
 **Prochaine étape (J7)**
 - Captures d'écran (PWA, chat masqué, états paiement), mesure Lighthouse, push GitHub final.

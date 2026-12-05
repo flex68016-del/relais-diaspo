@@ -83,8 +83,8 @@ export default function CallPage() {
   return (
     <div className="flex min-h-[70dvh] flex-col gap-4">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Appel audio</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-xl font-bold text-ink-900">Appel audio</h1>
+        <p className="text-sm text-muted">
           Appel vocal sécurisé entre vous et votre interlocuteur, sous pseudonyme.
         </p>
       </div>
@@ -94,8 +94,8 @@ export default function CallPage() {
 
         {state === 'idle' || state === 'error' ? (
           <>
-            <Phone className="h-12 w-12 text-teal-700" aria-hidden />
-            <p className="text-sm text-slate-600">
+            <Phone className="h-12 w-12 text-brand-700" aria-hidden />
+            <p className="text-sm text-muted">
               L'appel est un appel vocal temps réel. Votre identité reste pseudonymisée.
             </p>
             {state === 'error' && error ? <Alert>{error}</Alert> : null}
@@ -107,11 +107,11 @@ export default function CallPage() {
 
         {state === 'connected' ? (
           <>
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-teal-100">
-              <Phone className="h-10 w-10 animate-pulse text-teal-700" aria-hidden />
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-100">
+              <Phone className="h-10 w-10 animate-pulse text-brand-700" aria-hidden />
             </div>
-            <p className="font-semibold text-slate-900">Appel en cours</p>
-            <ul className="text-sm text-slate-600" aria-label="Participants">
+            <p className="font-semibold text-ink-900">Appel en cours</p>
+            <ul className="text-sm text-muted" aria-label="Participants">
               {participants.map((p) => (
                 <li key={p}>{p}</li>
               ))}

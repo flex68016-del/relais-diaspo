@@ -8,6 +8,7 @@ use App\Models\Mission;
 use App\Models\Payment;
 use App\Models\User;
 use App\Modules\Payment\PaymentStateMachine;
+use App\Support\PlatformNotifier;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -115,6 +116,19 @@ class PaymentController extends Controller
             'subject_type' => 'Payment',
             'subject_id' => $payment->id,
         ]);
+
+        $mission = $payment->mission;
+        if ($mission !== null) {
+            PlatformNotifier::send(
+                $mission->client,
+                'payment_closed',
+                'Paiement clôturé',
+                $payment->receipt_number !== null
+                    ? "Reçu {$payment->receipt_number} généré pour « {$mission->request?->title} »."
+                    : 'Le paiement de la mission a été clôturé.',
+                "/missions/{$mission->id}",
+            );
+        }
 
         return response()->json([
             'data' => $this->formatPayment($payment),

@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Dispute;
 use App\Models\IntervenantProfile;
+use App\Models\Mission;
 use App\Models\ModerationAlert;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Modules\Payment\PaymentStateMachine;
 use DomainException;
@@ -17,6 +19,26 @@ use Illuminate\Validation\Rule;
 class BackofficeController extends Controller
 {
     public function __construct(private readonly PaymentStateMachine $stateMachine) {}
+
+    public function stats(): JsonResponse
+    {
+        return response()->json([
+            'data' => [
+                'members_active' => User::query()
+                    ->whereIn('role', ['client', 'intervenant'])
+                    ->count(),
+                'requests_published' => ServiceRequest::query()
+                    ->where('status', 'published')
+                    ->count(),
+                'missions_open' => Mission::query()
+                    ->whereNotIn('status', ['confirmed', 'cancelled'])
+                    ->count(),
+                'alerts_open' => ModerationAlert::query()
+                    ->where('status', 'open')
+                    ->count(),
+            ],
+        ]);
+    }
 
     public function intervenants(Request $request): JsonResponse
     {

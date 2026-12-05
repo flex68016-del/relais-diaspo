@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, CheckCircle2, Download, Paperclip } from 'lucide-react';
 import { acceptOffer, fetchRequest, submitOffer } from '../lib/api/requests';
+import { downloadProtectedFile } from '../api/client';
 import { useAuth } from '../lib/auth';
 import { errorMessage, formatXof, REQUEST_TYPE_LABELS } from '../lib/utils';
-import type { ServiceRequest } from '../types';
+import type { RequestType, ServiceRequest } from '../types';
 import {
   Alert,
-  Badge,
   Button,
   Card,
+  EmptyState,
   Field,
   Meta,
   MissionStatusBadge,
@@ -25,22 +27,22 @@ function PayloadSummary({ request }: { request: ServiceRequest }) {
     <dl className="grid grid-cols-2 gap-3">
       {request.type === 'course' && Array.isArray(p.articles) ? (
         <div className="col-span-2">
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Articles</dt>
-          <dd className="mt-1 space-y-1 text-sm text-slate-800">
+          <dt className="text-xs font-medium uppercase tracking-wide text-muted">Articles</dt>
+          <dd className="mt-1 space-y-1 text-sm text-ink-800">
             {(p.articles as { name: string; quantity: number; approx_price_xof?: number }[]).map(
               (a, i) => (
-                <div key={i} className="flex justify-between rounded-lg bg-slate-50 px-3 py-1.5">
+                <div key={i} className="flex justify-between rounded-lg bg-canvas px-3 py-1.5">
                   <span>
                     {a.name} × {a.quantity}
                   </span>
-                  <span className="text-slate-500">
+                  <span className="text-muted">
                     {a.approx_price_xof ? `≈ ${formatXof(a.approx_price_xof)}` : ''}
                   </span>
                 </div>
               ),
             )}
             {typeof p.deadline === 'string' && p.deadline ? (
-              <p className="mt-1 text-xs text-slate-500">Délai : {p.deadline}</p>
+              <p className="mt-1 text-xs text-muted">Délai : {p.deadline}</p>
             ) : null}
           </dd>
         </div>
@@ -59,12 +61,12 @@ function PayloadSummary({ request }: { request: ServiceRequest }) {
       ) : null}
       {request.type === 'construction' && Array.isArray(p.milestones) && p.milestones.length > 0 ? (
         <div className="col-span-2">
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Jalons</dt>
-          <dd className="mt-1 space-y-1 text-sm text-slate-800">
+          <dt className="text-xs font-medium uppercase tracking-wide text-muted">Jalons</dt>
+          <dd className="mt-1 space-y-1 text-sm text-ink-800">
             {(p.milestones as { label: string; amount_xof?: number }[]).map((m, i) => (
-              <div key={i} className="flex justify-between rounded-lg bg-slate-50 px-3 py-1.5">
+              <div key={i} className="flex justify-between rounded-lg bg-canvas px-3 py-1.5">
                 <span>{m.label}</span>
-                <span className="text-slate-500">{m.amount_xof ? formatXof(m.amount_xof) : ''}</span>
+                <span className="text-muted">{m.amount_xof ? formatXof(m.amount_xof) : ''}</span>
               </div>
             ))}
           </dd>
@@ -74,11 +76,33 @@ function PayloadSummary({ request }: { request: ServiceRequest }) {
   );
 }
 
-function OfferForm({ requestId, onDone }: { requestId: number; onDone: () => void }) {
+function OfferForm({
+  requestId,
+  requestType,
+  onDone,
+}: {
+  requestId: number;
+  requestType: RequestType;
+  onDone: () => void;
+}) {
   const [price, setPrice] = useState('');
   const [hours, setHours] = useState('');
   const [message, setMessage] = useState('');
+  const [attachment, setAttachment] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const attachmentLabel =
+    requestType === 'construction'
+      ? 'Joindre un devis'
+      : requestType === 'maison'
+        ? 'Joindre une candidature'
+        : 'Joindre une pièce (optionnel)';
+  const attachmentHint =
+    requestType === 'maison'
+      ? 'Votre candidature est transmise au client sans coordonnées personnelles.'
+      : requestType === 'construction'
+        ? 'Le devis est visible par le client qui compare les offres.'
+        : 'PDF ou image, 5 Mo maximum.';
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -86,6 +110,7 @@ function OfferForm({ requestId, onDone }: { requestId: number; onDone: () => voi
         price_xof: Math.round(Number(price)),
         estimated_hours: Number(hours) || 0,
         message: message.trim(),
+        attachment,
       }),
     onSuccess: onDone,
     onError: (err) => setError(errorMessage(err, 'Envoi de l\'offre impossible.')),
@@ -101,8 +126,8 @@ function OfferForm({ requestId, onDone }: { requestId: number; onDone: () => voi
   };
 
   return (
-    <Card className="border-teal-200">
-      <h3 className="mb-3 font-semibold text-slate-900">Faire une offre</h3>
+    <Card className="border-brand-300">
+      <h3 className="mb-3 font-display font-extrabold text-ink-900">Faire une offre</h3>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <Field
@@ -122,13 +147,26 @@ function OfferForm({ requestId, onDone }: { requestId: number; onDone: () => voi
           />
         </div>
         <TextArea
-          label="Message à l'intention du client"
+          label="Note à l’attention du client"
           placeholder="Présentez votre expérience, votre méthode… (aucun contact ne sera échangé)"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          maxLength={1000}
+          maxLength={500}
           required
         />
+        <div className="flex flex-col gap-1">
+          <label htmlFor="offer-attachment" className="text-xs font-bold uppercase tracking-wider text-muted">
+            {attachmentLabel}
+          </label>
+          <input
+            id="offer-attachment"
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,.pdf"
+            onChange={(e) => setAttachment(e.target.files?.[0] ?? null)}
+            className="min-h-11 rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink-900 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-brand-800"
+          />
+          <p className="text-xs text-muted">{attachmentHint}</p>
+        </div>
         {error ? <Alert>{error}</Alert> : null}
         <Button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? 'Envoi…' : 'Envoyer mon offre'}
@@ -147,6 +185,7 @@ export default function RequestDetailPage() {
 
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [acceptInfo, setAcceptInfo] = useState<string | null>(null);
+  const [offerSent, setOfferSent] = useState(false);
   const [showOfferForm, setShowOfferForm] = useState(false);
 
   const query = useQuery({
@@ -180,23 +219,39 @@ export default function RequestDetailPage() {
 
   return (
     <div className="flex flex-col gap-4 pb-8">
+      <Link
+        to="/"
+        className="inline-flex w-fit items-center gap-1 text-sm font-bold text-brand-700 hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        Toutes les demandes
+      </Link>
+
+      <div>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">
+          Demandes / Détail
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-extrabold text-ink-900">{r.title}</h1>
+        <p className="mt-1 text-sm text-muted">
+          {REQUEST_TYPE_LABELS[r.type]} · {r.city}
+        </p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <TypeBadge type={r.type} />
         <RequestStatusBadge status={r.status} />
-        <Badge tone="slate">{REQUEST_TYPE_LABELS[r.type]}</Badge>
       </div>
 
       <Card>
-        <h1 className="text-xl font-bold text-slate-900">{r.title}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-700">{r.description}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+        <p className="text-sm leading-relaxed text-ink-800">{r.description}</p>
+        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4">
           <Meta label="Budget maximum" value={formatXof(r.budget_max_xof)} />
           <Meta label="Ville" value={r.city} />
           {r.address_private ? <Meta label="Adresse" value={r.address_private} /> : null}
           <Meta label="Publiée le" value={new Date(r.created_at).toLocaleDateString('fr-FR')} />
         </dl>
         <div className="mt-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Détails</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">Détails</p>
           <div className="mt-2">
             <PayloadSummary request={r} />
           </div>
@@ -204,11 +259,11 @@ export default function RequestDetailPage() {
       </Card>
 
       {r.mission ? (
-        <Card className="border-teal-300 bg-teal-50/50">
+        <Card className="border-brand-300 bg-brand-50/50">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="font-semibold text-slate-900">Mission en cours</h2>
-              <p className="text-sm text-slate-600">
+              <h2 className="font-display font-extrabold text-ink-900">Mission en cours</h2>
+              <p className="text-sm text-muted">
                 Statut : <MissionStatusBadge status={r.mission.status} />
               </p>
             </div>
@@ -221,30 +276,72 @@ export default function RequestDetailPage() {
         </Card>
       ) : null}
 
+      {/* Écran 07 : confirmation après envoi d'une offre */}
+      {offerSent ? (
+        <Card className="border-brand-300 bg-brand-50">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-brand-700" aria-hidden />
+            <div>
+              <h2 className="font-display font-extrabold text-ink-900">Offre envoyée</h2>
+              <p className="mt-1 text-sm text-muted">
+                Prochaine étape : le choix du client. Votre offre est transmise sans coordonnées
+                personnelles et peut être comparée avec les autres propositions.
+              </p>
+              <Link to="/" className="mt-3 inline-block">
+                <Button variant="secondary" className="min-h-10 px-4 text-xs">
+                  Retour aux demandes
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </Card>
+      ) : null}
+
+      {/* Écran 10 : comparaison des offres (côté client) */}
       <section aria-labelledby="offers-heading">
-        <h2 id="offers-heading" className="mb-3 text-lg font-semibold text-slate-900">
-          Offres ({offers.length})
+        <h2 id="offers-heading" className="font-display text-lg font-extrabold text-ink-900">
+          Comparer les offres ({offers.length})
         </h2>
         {offers.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-4 text-sm text-slate-500">
-            Aucune offre pour le moment.
-          </p>
+          <EmptyState
+            title="Aucune offre à comparer"
+            hint="Les offres d’une même demande s’afficheront côte à côte. Sélectionner une offre attribue la mission."
+          />
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="mt-3 flex flex-col gap-3">
             {offers.map((o) => (
               <li key={o.id}>
                 <Card className={o.status === 'accepted' ? 'border-emerald-300' : ''}>
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-slate-900">{o.intervenant.pseudonym}</p>
-                      <p className="mt-1 text-sm text-slate-700">{o.message}</p>
-                      <p className="mt-2 text-xs text-slate-500">
-                        {o.estimated_hours > 0 ? `Délai estimé : ${o.estimated_hours} h · ` : ''}
+                    <div className="min-w-0">
+                      <p className="font-display font-extrabold text-ink-900">{o.intervenant.pseudonym}</p>
+                      <p className="mt-1 text-sm text-ink-800">{o.message}</p>
+                      {o.has_attachment ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void downloadProtectedFile(
+                              `/offers/${o.id}/attachment`,
+                              o.attachment_name ?? `piece-jointe-${o.id}`,
+                            ).catch(() => undefined)
+                          }
+                          className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline"
+                        >
+                          <Paperclip className="h-3.5 w-3.5" aria-hidden />
+                          {o.attachment_name ?? 'Pièce jointe'}
+                          <Download className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      ) : null}
+                      <p className="mt-2 text-xs text-muted">
+                        {o.estimated_hours > 0 ? `Délai : ${o.estimated_hours} h · ` : ''}
                         Statut : {o.status === 'pending' ? 'En attente' : o.status === 'accepted' ? 'Acceptée' : 'Refusée'}
                       </p>
                     </div>
-                    <div className="text-right">
-                      <p className="text-lg font-bold text-teal-800">{formatXof(o.price_xof)}</p>
+                    <div className="shrink-0 text-right">
+                      <p className="font-display text-lg font-extrabold text-brand-800">
+                        {formatXof(o.price_xof)}
+                      </p>
+                      <p className="text-xs text-muted">FCFA</p>
                       {isOwner && o.status === 'pending' ? (
                         <Button
                           className="mt-2 min-h-10 px-3 text-xs"
@@ -255,7 +352,7 @@ export default function RequestDetailPage() {
                             }
                           }}
                         >
-                          Accepter
+                          Choisir cette offre
                         </Button>
                       ) : null}
                     </div>
@@ -270,14 +367,19 @@ export default function RequestDetailPage() {
       {acceptError ? <Alert>{acceptError}</Alert> : null}
       {acceptInfo ? <Alert tone="success">{acceptInfo}</Alert> : null}
 
-      {isIntervenant && r.status === 'published' && !r.mission ? (
+      {isIntervenant && r.status === 'published' && !r.mission && !offerSent ? (
         showOfferForm ? (
-          <OfferForm requestId={r.id} onDone={() => {
-            setShowOfferForm(false);
-            void queryClient.invalidateQueries({ queryKey: ['request', requestId] });
-          }} />
+          <OfferForm
+            requestId={r.id}
+            requestType={r.type}
+            onDone={() => {
+              setShowOfferForm(false);
+              setOfferSent(true);
+              void queryClient.invalidateQueries({ queryKey: ['request', requestId] });
+            }}
+          />
         ) : (
-          <Button onClick={() => setShowOfferForm(true)}>Faire une offre</Button>
+          <Button onClick={() => setShowOfferForm(true)}>Proposer une offre</Button>
         )
       ) : null}
 
