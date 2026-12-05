@@ -115,6 +115,7 @@
 - Alignement frontend sur la maquette Figma (39 écrans) : tokens Tailwind 4 (brand/ink/canvas/line), polices DM Sans + Manrope bundlées, refonte login, landing + à propos publiques, navigation par rôle, dashboards, comparateur d'offres, notifications, profil, paramètres, conversations.
 - Endpoints API ajoutés pour les écrans manquants : `PATCH /auth/profile`, `PATCH /auth/preferences`, `GET/POST /notifications*`, `GET /missions`, pièce jointe sur les offres (`POST /requests/{id}/offers` + `GET /offers/{id}/attachment`), `GET /backoffice/stats`.
 - Tests E2E Playwright ré-alignés sur la nouvelle UI : 4/4 verts (smoke, chat-moderation, course-complete).
+- Audit Lighthouse (page d'accueil) : accessibilité **100/100**, best-practices 100, SEO 100 ; performance 48 (bundle 500 kB + stack Docker locale — piste : code-splitting).
 
 **Bloqué**
 - TURN configuré : serveur TURN **intégré** de LiveKit activé (`turn.enabled`, UDP 3478 + relais 30000-30100), `node_ip` fixé à l'IP LAN pour des candidats ICE joignables ; ports RTC UDP 50000-50100 publiés (manquants auparavant). Reste à vérifier en conditions réelles (deux réseaux distincts).
