@@ -117,7 +117,7 @@
 - Tests E2E Playwright ré-alignés sur la nouvelle UI : 4/4 verts (smoke, chat-moderation, course-complete).
 
 **Bloqué**
-- Appel LiveKit : TURN non encore configuré — le masquage des IP reste à démontrer.
+- TURN configuré : serveur TURN **intégré** de LiveKit activé (`turn.enabled`, UDP 3478 + relais 30000-30100), `node_ip` fixé à l'IP LAN pour des candidats ICE joignables ; ports RTC UDP 50000-50100 publiés (manquants auparavant). Reste à vérifier en conditions réelles (deux réseaux distincts).
 - Tests Pest non exécutés localement : dépendances dev absentes de l'image et hôte en PHP 8.2 (< 8.3 requis). `ProfileNotificationsTest.php` à valider dans un environnement PHP 8.3+.
 
 **Compris**

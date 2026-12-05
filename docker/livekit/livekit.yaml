@@ -4,6 +4,18 @@ rtc:
   port_range_start: 50000
   port_range_end: 50100
   use_external_ip: false
+  # IP annoncee aux clients (ICE) : IP LAN de la machine hote.
+  # Necessaire pour que les navigateurs joint LiveKit/TURN depuis l'exterieur
+  # du conteneur (les hotes Docker ne sont pas routables depuis Windows).
+  node_ip: 192.168.1.108
+turn:
+  enabled: true
+  udp_port: 3478
+  # Plage de relais TURN : doit etre publiee dans compose.yaml (UDP).
+  # Volontairement eloignee de rtc.port_range (50000-50100).
+  relay_range_start: 30000
+  relay_range_end: 30100
+  domain: localhost
 keys:
   devkey: secret_relais_diaspora_livekit_dev_key_32chars
 logging:

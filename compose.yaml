@@ -30,6 +30,10 @@ services:
       - "7880:7880"
       - "7881:7881"
       - "7882:7882/udp"
+      - "3478:3478"
+      - "3478:3478/udp"
+      - "30000-30100:30000-30100/udp"
+      - "50000-50100:50000-50100/udp"
     volumes:
       - ./docker/livekit/livekit.yaml:/etc/livekit.yaml:ro
     networks:
