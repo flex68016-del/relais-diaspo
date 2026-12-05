@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { errorMessage } from '../lib/utils';
 import type { UserRole } from '../types';
+import { Lock } from 'lucide-react';
 import { Alert, Button, Card, Checkbox, Field } from '../components/ui';
 
 type Mode = 'login' | 'register';
@@ -100,19 +101,12 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-[70dvh] max-w-md flex-col justify-center py-8">
-      <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">Relais Diaspora</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Commandez, suivez et payez à distance — sans jamais échanger vos contacts.
-        </p>
-      </div>
-
+    <main className="mx-auto flex min-h-[70dvh] max-w-md flex-col justify-center px-4 py-8">
       {step === 'otp' ? (
         <Card>
-          <h2 className="mb-2 text-lg font-semibold">Vérification OTP</h2>
+          <h2 className="font-display text-lg font-extrabold text-ink-900">Vérification OTP</h2>
           {info ? <Alert tone="info">{info}</Alert> : null}
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-muted">
             {pendingRole === 'intervenant'
               ? 'Votre compte intervenant sera examiné par un responsable avant activation.'
               : 'Entrez le code à 6 chiffres reçu pour activer votre compte.'}
@@ -138,8 +132,22 @@ export default function LoginPage() {
           </form>
         </Card>
       ) : (
-        <Card>
-          <div role="tablist" aria-label="Mode de connexion" className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+        <Card className="p-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-brand-700">Espace membre</p>
+          <h1 className="mt-2 font-display text-2xl font-extrabold text-ink-900">
+            {mode === 'login' ? 'Heureux de vous revoir.' : 'Rejoignez le réseau.'}
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            {mode === 'login'
+              ? 'Connectez-vous pour suivre vos demandes et missions.'
+              : 'Créez votre compte pour commander ou proposer vos services.'}
+          </p>
+
+          <div
+            role="tablist"
+            aria-label="Mode de connexion"
+            className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-canvas p-1"
+          >
             {(['login', 'register'] as Mode[]).map((m) => (
               <button
                 key={m}
@@ -150,8 +158,8 @@ export default function LoginPage() {
                   setMode(m);
                   setError(null);
                 }}
-                className={`min-h-10 rounded-lg text-sm font-semibold transition-colors ${
-                  mode === m ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600'
+                className={`min-h-10 rounded-md text-sm font-bold transition-colors ${
+                  mode === m ? 'bg-white text-ink-900 shadow-sm' : 'text-muted'
                 }`}
               >
                 {m === 'login' ? 'Connexion' : 'Inscription'}
@@ -160,7 +168,7 @@ export default function LoginPage() {
           </div>
 
           {mode === 'login' ? (
-            <form onSubmit={handleLogin} className="flex flex-col gap-4">
+            <form onSubmit={handleLogin} className="mt-5 flex flex-col gap-4">
               <Field
                 label="E-mail"
                 type="email"
@@ -183,9 +191,9 @@ export default function LoginPage() {
               </Button>
             </form>
           ) : (
-            <form onSubmit={handleRegister} className="flex flex-col gap-4">
+            <form onSubmit={handleRegister} className="mt-5 flex flex-col gap-4">
               <fieldset>
-                <legend className="mb-2 text-sm font-medium text-slate-700">Je suis</legend>
+                <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Je suis</legend>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
@@ -198,10 +206,10 @@ export default function LoginPage() {
                       type="button"
                       aria-pressed={role === value}
                       onClick={() => setRole(value)}
-                      className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
+                      className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-bold transition-colors ${
                         role === value
-                          ? 'border-teal-700 bg-teal-50 text-teal-800'
-                          : 'border-slate-300 bg-white text-slate-600'
+                          ? 'border-brand-700 bg-brand-50 text-brand-800'
+                          : 'border-line bg-white text-muted'
                       }`}
                     >
                       {label}
@@ -269,6 +277,16 @@ export default function LoginPage() {
               </Button>
             </form>
           )}
+
+          <p className="mt-5 flex items-center gap-2 border-t border-line pt-4 text-xs text-muted">
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            Vos coordonnées restent privées : ni e-mail ni téléphone ne sont partagés.
+          </p>
+          <p className="mt-3 text-center text-xs">
+            <Link to="/accueil" className="font-bold text-brand-700 hover:underline">
+              Découvrir la plateforme
+            </Link>
+          </p>
         </Card>
       )}
     </main>

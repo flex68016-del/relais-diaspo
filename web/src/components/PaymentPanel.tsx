@@ -4,6 +4,7 @@ import { confirmPayment, disputePayment, initiatePayment } from '../lib/api/paym
 import { useAuth } from '../lib/auth';
 import { errorMessage, formatXof, isTerminalPayment, PAYMENT_STATUS_LABELS } from '../lib/utils';
 import type { Mission } from '../types';
+import { Lock } from 'lucide-react';
 import { Alert, Badge, Button, Card, Field, PaymentStatusBadge } from './ui';
 
 const STATUS_ORDER = [
@@ -69,26 +70,42 @@ export default function PaymentPanel({ mission }: { mission: Mission }) {
   return (
     <Card aria-labelledby="payment-heading">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="payment-heading" className="font-semibold text-slate-900">
-          Paiement séquestre
-        </h2>
+        <div>
+          <h2 id="payment-heading" className="font-display font-extrabold text-ink-900">
+            Paiement séquestre
+          </h2>
+          <p className="text-xs text-muted">Vérifiez le bénéficiaire et le montant avant de continuer.</p>
+        </div>
         {payment ? <PaymentStatusBadge status={payment.status} /> : <Badge tone="slate">Aucun paiement</Badge>}
       </div>
+
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <dt className="text-xs font-bold uppercase tracking-wider text-muted">Bénéficiaire</dt>
+          <dd className="font-semibold text-ink-900">
+            {user?.id === mission.client.id ? mission.intervenant.pseudonym : mission.client.pseudonym}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-bold uppercase tracking-wider text-muted">Mission</dt>
+          <dd className="font-semibold text-ink-900">{mission.request?.title ?? `#${mission.id}`}</dd>
+        </div>
+      </dl>
 
       {payment ? (
         <>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">Montant</dt>
-              <dd className="font-semibold text-slate-900">{formatXof(payment.amount_xof)}</dd>
+              <dt className="text-xs uppercase tracking-wide text-muted">Montant</dt>
+              <dd className="font-semibold text-ink-900">{formatXof(payment.amount_xof)}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-500">Référence PSP</dt>
-              <dd className="font-mono text-xs text-slate-700">{payment.psp_reference || '—'}</dd>
+              <dt className="text-xs uppercase tracking-wide text-muted">Référence PSP</dt>
+              <dd className="font-mono text-xs text-ink-800">{payment.psp_reference || '—'}</dd>
             </div>
             {payment.receipt_number ? (
               <div className="col-span-2">
-                <dt className="text-xs uppercase tracking-wide text-slate-500">Reçu</dt>
+                <dt className="text-xs uppercase tracking-wide text-muted">Reçu</dt>
                 <dd className="font-semibold text-emerald-700">{payment.receipt_number}</dd>
               </div>
             ) : null}
@@ -107,11 +124,11 @@ export default function PaymentPanel({ mission }: { mission: Mission }) {
                 <li key={s} className="flex items-center gap-2 text-xs">
                   <span
                     className={`h-2.5 w-2.5 rounded-full ${
-                      reached ? 'bg-teal-600' : 'bg-slate-300'
+                      reached ? 'bg-brand-700' : 'bg-line'
                     }`}
                     aria-hidden
                   />
-                  <span className={isCurrent ? 'font-semibold text-teal-800' : reached ? 'text-slate-600' : 'text-slate-400'}>
+                  <span className={isCurrent ? 'font-semibold text-brand-800' : reached ? 'text-muted' : 'text-muted/60'}>
                     {PAYMENT_STATUS_LABELS[s]}
                   </span>
                 </li>
@@ -120,7 +137,7 @@ export default function PaymentPanel({ mission }: { mission: Mission }) {
           </ol>
         </>
       ) : (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           Le paiement est conservé en séquestre jusqu'à validation de la remise, puis versé à
           l'intervenant après sa confirmation.
         </p>
@@ -136,9 +153,16 @@ export default function PaymentPanel({ mission }: { mission: Mission }) {
 
       <div className="mt-4 flex flex-col gap-3">
         {!payment && isClient && mission.status !== 'cancelled' ? (
-          <Button onClick={() => initMutation.mutate()} disabled={initMutation.isPending}>
+          <>
+            <div className="flex items-start gap-2 rounded-xl bg-brand-50 p-3 text-sm text-ink-800">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+              Le paiement est conservé en séquestre jusqu'à validation de la remise, puis versé à
+              l'intervenant après sa confirmation.
+            </div>
+            <Button onClick={() => initMutation.mutate()} disabled={initMutation.isPending}>
             {initMutation.isPending ? 'Initiation…' : 'Initier le paiement séquestre'}
-          </Button>
+            </Button>
+          </>
         ) : null}
 
         {payment?.status === 'ATTENTE_CONFIRMATION' && isIntervenant ? (

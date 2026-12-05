@@ -98,6 +98,59 @@ class AuthController extends Controller
         ]);
     }
 
+    public function updateProfile(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'headline' => ['nullable', 'string', 'max:120'],
+            'bio' => ['nullable', 'string', 'max:1000'],
+            'city' => ['nullable', 'string', 'max:80'],
+            'country' => ['nullable', 'string', 'max:80'],
+            'skills' => ['nullable', 'array', 'max:10'],
+            'skills.*' => ['string', 'max:40'],
+        ]);
+
+        $user->forceFill([
+            'headline' => $validated['headline'] ?? null,
+            'bio' => $validated['bio'] ?? null,
+            'city' => $validated['city'] ?? null,
+            'country' => $validated['country'] ?? null,
+            'skills' => $validated['skills'] ?? null,
+        ])->save();
+
+        AuditLog::query()->create([
+            'actor_id' => $user->id,
+            'action' => 'PROFILE_UPDATED',
+            'subject_type' => 'User',
+            'subject_id' => $user->id,
+        ]);
+
+        return response()->json(['user' => $this->formatMe($user->fresh())]);
+    }
+
+    public function updatePreferences(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'mission_updates' => ['sometimes', 'boolean'],
+            'weekly_summary' => ['sometimes', 'boolean'],
+        ]);
+
+        $preferences = array_merge(
+            ['mission_updates' => true, 'weekly_summary' => false],
+            $user->preferences ?? [],
+            $validated,
+        );
+
+        $user->forceFill(['preferences' => $preferences])->save();
+
+        return response()->json(['user' => $this->formatMe($user->fresh())]);
+    }
+
     public function me(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -147,6 +200,20 @@ class AuthController extends Controller
         return [
             ...$user->toPublicArray(),
             'name' => $user->name,
+            'headline' => $user->headline,
+            'bio' => $user->bio,
+            'city' => $user->city,
+            'country' => $user->country,
+            'skills' => $user->skills,
+            'preferences' => array_merge(
+                ['mission_updates' => true, 'weekly_summary' => false],
+                $user->preferences ?? [],
+            ),
+            // Coordonnées toujours masquées côté client : état fixe, non configurable.
+            'privacy' => [
+                'email_public' => false,
+                'phone_public' => false,
+            ],
             'otp_verified' => $user->otp_verified_at !== null,
             'intervenant_status' => $user->intervenantProfile?->status,
         ];

@@ -1,8 +1,13 @@
 import { apiFetch } from '../../api/client';
-import type { DisputeEntry, IntervenantProfileEntry, ModerationAlert } from '../../types';
+import type { BackofficeStats, DisputeEntry, IntervenantProfileEntry, ModerationAlert } from '../../types';
 
 interface ListResponse<T> {
   data: T[];
+}
+
+export async function fetchBackofficeStats(): Promise<BackofficeStats> {
+  const res = await apiFetch<{ data: BackofficeStats }>('/backoffice/stats');
+  return res.data;
 }
 
 export async function fetchIntervenants(): Promise<IntervenantProfileEntry[]> {

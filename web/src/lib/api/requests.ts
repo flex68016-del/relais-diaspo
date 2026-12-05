@@ -33,11 +33,28 @@ export async function createRequest(
 
 export async function submitOffer(
   requestId: number,
-  body: { price_xof: number; estimated_hours: number; message: string },
+  body: { price_xof: number; estimated_hours: number; message: string; attachment?: File | null },
 ): Promise<Offer> {
+  // Pièce jointe éventuelle (devis, candidature) : on passe en multipart.
+  if (body.attachment) {
+    const form = new FormData();
+    form.append('price_xof', String(body.price_xof));
+    form.append('estimated_hours', String(body.estimated_hours));
+    form.append('message', body.message);
+    form.append('attachment', body.attachment);
+    const res = await apiFetch<{ data: Offer }>(`/requests/${requestId}/offers`, {
+      method: 'POST',
+      body: form,
+    });
+    return res.data;
+  }
   const res = await apiFetch<{ data: Offer }>(`/requests/${requestId}/offers`, {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      price_xof: body.price_xof,
+      estimated_hours: body.estimated_hours,
+      message: body.message,
+    }),
   });
   return res.data;
 }

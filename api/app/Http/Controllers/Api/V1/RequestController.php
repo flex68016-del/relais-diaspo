@@ -8,11 +8,15 @@ use App\Models\Offer;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Modules\Moderation\ContactDetectorService;
+use App\Support\PlatformNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RequestController extends Controller
 {
@@ -110,6 +114,7 @@ class RequestController extends Controller
             'price_xof' => ['required', 'integer', 'min:500', 'max:50000000'],
             'estimated_hours' => ['required', 'integer', 'min:1', 'max:2000'],
             'message' => ['required', 'string', 'max:500'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ]);
 
         $check = $this->detector->analyze($validated['message']);
@@ -123,7 +128,25 @@ class RequestController extends Controller
             'status' => 'pending',
         ]);
 
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $offer->update([
+                'attachment_path' => $file->store("offers/{$offer->id}", 'local'),
+                'attachment_name' => Str::limit($file->getClientOriginalName(), 120, ''),
+            ]);
+        }
+
         $offer->load('intervenant');
+
+        if ($serviceRequest->client !== null) {
+            PlatformNotifier::send(
+                $serviceRequest->client,
+                'offer_received',
+                'Nouvelle offre reçue',
+                "{$user->pseudonym} a proposé {$offer->price_xof} FCFA pour « {$serviceRequest->title} ».",
+                "/requests/{$serviceRequest->id}",
+            );
+        }
 
         return response()->json([
             'data' => [
@@ -133,6 +156,8 @@ class RequestController extends Controller
                 'estimated_hours' => $offer->estimated_hours,
                 'message' => $offer->message,
                 'status' => $offer->status,
+                'has_attachment' => $offer->attachment_path !== null,
+                'attachment_name' => $offer->attachment_name,
                 'intervenant' => $offer->intervenant->toPublicArray(),
             ],
         ], 201);
@@ -176,11 +201,35 @@ class RequestController extends Controller
             ]);
         });
 
+        PlatformNotifier::send(
+            $offer->intervenant,
+            'offer_accepted',
+            'Votre offre a été retenue',
+            "Votre proposition pour « {$sr->title} » a été acceptée. La mission est attribuée.",
+            "/missions/{$mission->id}",
+        );
+
         return response()->json([
             'mission_id' => $mission->id,
             'delivery_code' => $deliveryCode,
             'message' => 'Offre acceptée. Veuillez initier le paiement séquestre pour démarrer la mission.',
         ]);
+    }
+
+    public function offerAttachment(Request $request, Offer $offer): StreamedResponse|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $isClient = $offer->request?->client_id === $user->id;
+        $isOwner = $offer->intervenant_id === $user->id;
+        $isStaff = in_array($user->role, ['responsable', 'admin'], true);
+
+        if (! ($isClient || $isOwner || $isStaff) || $offer->attachment_path === null) {
+            return response()->json(['message' => 'Pièce jointe introuvable ou accès refusé.'], 403);
+        }
+
+        return Storage::disk('local')->response($offer->attachment_path);
     }
 
     /**
@@ -209,6 +258,8 @@ class RequestController extends Controller
                 'estimated_hours' => $o->estimated_hours,
                 'message' => $o->message,
                 'status' => $o->status,
+                'has_attachment' => $o->attachment_path !== null,
+                'attachment_name' => $o->attachment_name,
                 'intervenant' => $o->intervenant->toPublicArray(),
             ]),
             'mission' => $sr->mission ? [

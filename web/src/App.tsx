@@ -15,6 +15,13 @@ import ChatPage from './pages/ChatPage';
 const CallPage = lazy(() => import('./pages/CallPage'));
 import BackofficePage from './pages/BackofficePage';
 import OfflinePage from './pages/OfflinePage';
+import LandingPage from './pages/LandingPage';
+import AboutPage from './pages/AboutPage';
+import NotificationsPage from './pages/NotificationsPage';
+import ProfilePage from './pages/ProfilePage';
+import SettingsPage from './pages/SettingsPage';
+import ConversationsPage from './pages/ConversationsPage';
+import { PublicLayout } from './components/PublicLayout';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -45,6 +52,10 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            <Route element={<PublicLayout />}>
+              <Route path="/accueil" element={<LandingPage />} />
+              <Route path="/a-propos" element={<AboutPage />} />
+            </Route>
             <Route path="/login" element={<LoginPage />} />
             <Route
               element={
@@ -64,6 +75,10 @@ export default function App() {
               />
               <Route path="requests/:id" element={<RequestDetailPage />} />
               <Route path="missions/:id" element={<MissionDetailPage />} />
+              <Route path="messages" element={<ConversationsPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="settings" element={<SettingsPage />} />
               <Route path="missions/:id/chat" element={<ChatPage />} />
               <Route
                 path="missions/:id/call"
