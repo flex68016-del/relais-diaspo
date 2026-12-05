@@ -59,7 +59,7 @@ test('message contenant un numéro de téléphone est masqué et alerté', async
   }, intervenantAuth.token);
   await page.goto(`/missions/${missionId}/chat`);
   // fetchMe + rendu peuvent dépasser 30 s quand l'API Docker est lente.
-  await expect(page.getByRole('heading', { name: 'Messagerie' })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('heading', { name: 'Conversation liée à une mission' })).toBeVisible({ timeout: 90_000 });
 
   await page.locator('#chat-input').fill(poisoned);
   await page.getByRole('button', { name: 'Envoyer le message' }).click();

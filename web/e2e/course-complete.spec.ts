@@ -44,28 +44,28 @@ test('course complète : demande, offre, acceptation et mission créée', async 
     const iPage = await intervenantContext.newPage();
     await loginViaUi(iPage, INTERVENANT.email, INTERVENANT.password);
 
-    // La demande publiée apparaît dans « Demandes disponibles ».
+    // La demande publiée apparaît dans « Explorer les demandes ».
     await iPage.goto('/');
-    await expect(iPage.getByRole('heading', { name: 'Demandes disponibles' })).toBeVisible();
+    await expect(iPage.getByRole('heading', { name: 'Explorer les demandes' })).toBeVisible();
     await iPage.getByRole('link', { name: new RegExp(title) }).click();
     await iPage.waitForURL(new RegExp(`/requests/${requestId}`));
 
-    await iPage.getByRole('button', { name: 'Faire une offre' }).click();
+    await iPage.getByRole('button', { name: 'Proposer une offre' }).click();
     await iPage.getByLabel('Prix proposé (FCFA)').fill('8500');
     await iPage.getByLabel('Délai estimé (h)').fill('2');
-    await iPage.getByLabel("Message à l'intention du client").fill(`Offre E2E ${runId} : passage rapide au marché.`);
+    await iPage.getByLabel("Note à l’attention du client").fill(`Offre E2E ${runId} : passage rapide au marché.`);
     await iPage.getByRole('button', { name: 'Envoyer mon offre' }).click();
-    await expect(iPage.getByText(/Offres \(1\)/)).toBeVisible();
+    await expect(iPage.getByText(/Comparer les offres \(1\)/)).toBeVisible();
   } finally {
     await intervenantContext.close();
   }
 
   // --- Client : il accepte l'offre → mission créée ---
   await page.goto(requestUrl);
-  await expect(page.getByText(/Offres \(1\)/)).toBeVisible();
+  await expect(page.getByText(/Comparer les offres \(1\)/)).toBeVisible();
 
   page.once('dialog', (dialog) => void dialog.accept());
-  await page.getByRole('button', { name: 'Accepter' }).click();
+  await page.getByRole('button', { name: 'Choisir cette offre' }).click();
 
   await expect(page.getByText(/Offre acceptée !/)).toBeVisible();
 

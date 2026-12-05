@@ -102,6 +102,9 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-[70dvh] max-w-md flex-col justify-center px-4 py-8">
+      <h2 className="mb-6 text-center font-display text-xl font-extrabold tracking-tight text-ink-900">
+        Relais <span className="text-brand-600">Diaspora</span>
+      </h2>
       {step === 'otp' ? (
         <Card>
           <h2 className="font-display text-lg font-extrabold text-ink-900">Vérification OTP</h2>
