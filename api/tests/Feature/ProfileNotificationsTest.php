@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ServiceRequest;
 use App\Models\UserNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -86,7 +87,7 @@ test('une offre avec pièce jointe est visible par le client et refuse les autre
         'city' => 'Cotonou',
         'payload' => ['travaux' => 'plomberie'],
     ])->assertCreated();
-    $requestId = \App\Models\ServiceRequest::query()->latest('id')->value('id');
+    $requestId = ServiceRequest::query()->latest('id')->value('id');
 
     $upload = $this->withToken(relaisToken($intervenant))
         ->post("/api/v1/requests/{$requestId}/offers", [
