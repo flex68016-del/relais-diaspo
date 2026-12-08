@@ -2,6 +2,19 @@
 
 > Application web progressive (PWA) et API Laravel 13 pour commander, suivre et payer à distance des courses et des services au pays, **sans jamais échanger ses contacts personnels**.
 
+## Livrables du projet
+
+| Livrable | Emplacement |
+|---|---|
+| Dépôt Git + README + lancement en une commande + comptes de démo | Ce fichier + `scripts/lancement.sh` + tableau « Comptes de démonstration » ci-dessous |
+| Dossier de conception & d'architecture + fiches de décision (ADR) | [`docs/conception/`](docs/conception/) (dossier, diagrammes de comportement, architecture & sécurité STRIDE) + [`docs/adr/`](docs/adr/) (4 ADR) |
+| Contrat OpenAPI + collection Bruno | [`docs/api/openapi.yaml`](docs/api/openapi.yaml) + [`docs/api/bruno/`](docs/api/bruno/) (23 requêtes) — [mode d'emploi](docs/api/README.md) |
+| PWA + API fonctionnelles, Docker, CI | `web/` (PWA React 19), `api/` (Laravel 13), `compose.yaml` + `docker/`, `.github/workflows/ci.yml` |
+| Rapport de soutenance | [`docs/rapport/rapport-relais-diaspora.pptx`](docs/rapport/rapport-relais-diaspora.pptx) + [`.pdf`](docs/rapport/rapport-relais-diaspora.pdf) (17 slides) — sources : [`docs/rapport/00-sources-rapport.md`](docs/rapport/00-sources-rapport.md) |
+| Vidéos de démonstration | [`docs/video/`](docs/video/) — `parcours-complet-client.webm` / `-intervenant.webm` (demande → offre → mission) et `appel-livekit-participant-1/2.webm` (appel audio réel 2 contextes) ; rejouable via `npx playwright test` (vidéo enregistrée dans `web/test-results/`) |
+
+**Résultats de tests** : Pest **39/39** (220 assertions) · Vitest **23/23** · Playwright **5/5** (course complète, modération chat, appel LiveKit réel, smoke) · PHPStan/Pint/ESLint/tsc **0 erreur** · Lighthouse accessibilité **100** · détection de contacts **rappel/précision 100 %** (corpus 60 messages).
+
 ## Fonctionnalités
 
 - **Client** : publie des demandes (courses, services, maison, construction), compare les offres avec pièces jointes (devis/candidature), suit la mission en chronologie, valide la remise par code OTP et paie en séquestre.
@@ -85,6 +98,12 @@ cd web && npm run lint && npm run typecheck && npm run test && npm run build
 
 # E2E Playwright (necessite le stack Docker + `npm run dev` dans web/)
 cd web && npx playwright test
+
+# Si APP_PORT != 80 (ex. 8090), pointer le proxy Vite vers le WAF :
+VITE_API_PROXY_TARGET=http://localhost:8090 npx playwright test
 ```
+
+> Le spec `e2e/livekit-call.spec.ts` vérifie l'appel audio réel entre deux
+> contextes (micro simulé) et enregistre une vidéo dans `test-results/videos/`.
 
 > Les tests Pest tournent en CI (GitHub Actions, PHP 8.4 + Postgres + Redis) — voir `.github/workflows/ci.yml`.

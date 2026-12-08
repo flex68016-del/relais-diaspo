@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { CLIENT, INTERVENANT, loginViaUi } from './helpers';
 
+// Vidéo enregistrée sur les deux contextes : sert de capture pour la
+// vidéo de démonstration (docs/video/) et débogage en cas d'échec.
+test.use({ video: 'on' });
+
 //
 // Parcours CDC (a) — 100 % UI :
 // client publie une demande de type « course » → l'intervenant la voit →
@@ -39,7 +43,11 @@ test('course complète : demande, offre, acceptation et mission créée', async 
 
   // --- Intervenant : second contexte, il voit la demande et fait une offre ---
   const origin = new URL(page.url()).origin;
-  const intervenantContext = await browser.newContext({ baseURL: origin, locale: 'fr-FR' });
+  const intervenantContext = await browser.newContext({
+    baseURL: origin,
+    locale: 'fr-FR',
+    recordVideo: { dir: 'test-results/videos', size: { width: 1280, height: 720 } },
+  });
   try {
     const iPage = await intervenantContext.newPage();
     await loginViaUi(iPage, INTERVENANT.email, INTERVENANT.password);
