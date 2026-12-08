@@ -1,0 +1,23 @@
+meta {
+  name: Payment initiate
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/v1/payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "mission_id": 1,
+    "idempotency_key": "demo-payment-001"
+  }
+}
+
+headers {
+  Authorization: Bearer {{token}}
+  Idempotency-Key: demo-payment-001
+}

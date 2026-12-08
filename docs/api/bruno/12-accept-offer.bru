@@ -1,0 +1,15 @@
+meta {
+  name: Accept offer
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/offers/1/accept
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

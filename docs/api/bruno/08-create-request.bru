@@ -1,0 +1,26 @@
+meta {
+  name: Create request
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/requests
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "type": "course",
+    "title": "Courses au marché de Ganhi",
+    "description": "Acheter la liste d'articles ci-dessous et envoyer le reçu.",
+    "budget_max_xof": 25000,
+    "city": "Lomé",
+    "payload": { "items": ["Riz 25kg", "Huile 5L"] }
+  }
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

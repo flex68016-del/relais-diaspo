@@ -14,12 +14,16 @@
 ## Lancement en une commande
 
 ```bash
-cp .env.example .env && cp api/.env.example api/.env && docker compose up --build -d
+bash scripts/lancement.sh
 ```
 
-Puis initialiser la base et les comptes de démonstration :
+Le script copie les `.env` si absents, construit et démarre toute la stack Docker (`docker compose up --build -d`), puis exécute `migrate --seed` pour créer les comptes de démonstration.
+
+Équivalent manuel :
 
 ```bash
+cp .env.example .env && cp api/.env.example api/.env
+docker compose up --build -d
 docker compose exec api php artisan migrate --seed
 ```
 
@@ -67,7 +71,7 @@ npm run dev   # http://localhost:5173, proxy /api + /app (Reverb) vers http://lo
 - [Diagrammes d'états et de séquence](docs/conception/02-diagrammes-comportement.md)
 - [Architecture système, STRIDE & Loi 2019-014](docs/conception/03-architecture-securite.md)
 - [Décisions d'architecture (ADR)](docs/adr/README.md)
-- [Contrat OpenAPI 3.1](docs/api/openapi.yaml) & [Collection Bruno](docs/api/bruno/bruno.json)
+- [Contrat OpenAPI 3.1](docs/api/openapi.yaml) & [Collection Bruno (23 requêtes)](docs/api/bruno/bruno.json) — [mode d'emploi](docs/api/README.md)
 - [Guide utilisateur & script démo](docs/guide-utilisateur.md)
 
 ## Tests & Qualité

@@ -1,0 +1,22 @@
+meta {
+  name: Update preferences
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/auth/preferences
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "notifications_enabled": true,
+    "privacy_mask_contacts": true
+  }
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

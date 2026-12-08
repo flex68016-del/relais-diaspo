@@ -1,0 +1,15 @@
+meta {
+  name: Requests list
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/requests
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}
