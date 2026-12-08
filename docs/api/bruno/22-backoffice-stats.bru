@@ -1,0 +1,15 @@
+meta {
+  name: Backoffice stats
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/api/v1/backoffice/stats
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

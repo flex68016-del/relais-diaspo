@@ -1,0 +1,28 @@
+meta {
+  name: Create offer
+  type: http
+  seq: 10
+}
+
+docs {
+  Pièce jointe optionnelle : ajouter un champ fichier en multipart
+  (devis/candidature, jpg/png/webp/pdf, 5 Mo max).
+}
+
+post {
+  url: {{baseUrl}}/api/v1/requests/1/offers
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "price_xof": 20000,
+    "estimated_hours": 48,
+    "message": "Je peux m'en occuper rapidement avec reçu photo."
+  }
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

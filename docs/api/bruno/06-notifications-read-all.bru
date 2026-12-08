@@ -1,0 +1,15 @@
+meta {
+  name: Notifications read all
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/notifications/read-all
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

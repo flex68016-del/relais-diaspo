@@ -1,0 +1,21 @@
+meta {
+  name: Mission deliver
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/v1/missions/1/deliver
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "delivery_code": "123456"
+  }
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

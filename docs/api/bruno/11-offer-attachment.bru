@@ -1,0 +1,15 @@
+meta {
+  name: Offer attachment
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/v1/offers/1/attachment
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

@@ -73,3 +73,31 @@ export async function apiFetch<T>(
 
   return data as T;
 }
+
+/**
+ * Télécharge un fichier protégé (ex. pièce jointe d'offre) avec le token
+ * Sanctum, puis déclenche le téléchargement côté navigateur.
+ */
+export async function downloadProtectedFile(path: string, filename: string): Promise<void> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (res.status === 401) {
+    setToken(null);
+    unauthorizedHandler?.();
+    throw new ApiError('Session expirée.', 401);
+  }
+  if (!res.ok) {
+    throw new ApiError(`Erreur HTTP ${res.status}`, res.status);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

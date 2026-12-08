@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAlerts,
+  fetchBackofficeStats,
   fetchDisputes,
   fetchIntervenants,
   resolveDispute,
@@ -12,6 +13,7 @@ import { useAuth } from '../lib/auth';
 import { errorMessage, formatDateTime, formatXof, PAYMENT_STATUS_LABELS } from '../lib/utils';
 import type { DisputeEntry, IntervenantProfileEntry, ModerationAlert } from '../types';
 import { Alert, Badge, Button, Card, EmptyState, Spinner } from '../components/ui';
+import { Bell, Briefcase, Lock, User, type LucideIcon } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 
 type Tab = 'intervenants' | 'alertes' | 'litiges';
@@ -80,13 +82,13 @@ function IntervenantsTab() {
             <Card>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-slate-900">
+                  <p className="font-semibold text-ink-900">
                     {item.pseudonym ?? `Utilisateur #${item.user_id}`}
-                    <span className="ml-2 text-xs font-normal text-slate-500">#{item.user_id}</span>
+                    <span className="ml-2 text-xs font-normal text-muted">#{item.user_id}</span>
                   </p>
-                  <p className="text-sm text-slate-600">{item.specialty}</p>
+                  <p className="text-sm text-muted">{item.specialty}</p>
                   {item.review_note ? (
-                    <p className="mt-1 text-xs text-slate-500">Note : {item.review_note}</p>
+                    <p className="mt-1 text-xs text-muted">Note : {item.review_note}</p>
                   ) : null}
                 </div>
                 <StatusBadge status={item.status} />
@@ -148,16 +150,16 @@ function AlertsTab() {
             <Card>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-slate-900">{a.category}</p>
-                  <p className="text-sm text-slate-600">
+                  <p className="font-semibold text-ink-900">{a.category}</p>
+                  <p className="text-sm text-muted">
                     Utilisateur : {a.user.pseudonym} · Message #{a.message_id}
                   </p>
                   {a.message_preview ? (
-                    <p className="mt-1 rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-600">
+                    <p className="mt-1 rounded-lg bg-canvas px-2 py-1 text-xs text-muted">
                       « {a.message_preview} »
                     </p>
                   ) : null}
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted">
                     Score : {a.score} · {formatDateTime(a.created_at)}
                   </p>
                 </div>
@@ -235,15 +237,15 @@ function DisputesTab() {
             <Card>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-slate-900">Litige #{d.id}</p>
-                  <p className="text-sm text-slate-700">{d.reason}</p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="font-semibold text-ink-900">Litige #{d.id}</p>
+                  <p className="text-sm text-ink-800">{d.reason}</p>
+                  <p className="mt-1 text-xs text-muted">
                     {d.amount_xof ? `Montant : ${formatXof(d.amount_xof)} · ` : ''}
                     {d.payment_status ? `${PAYMENT_STATUS_LABELS[d.payment_status]} · ` : ''}
                     {formatDateTime(d.created_at)}
                   </p>
                   {d.resolution_note ? (
-                    <p className="mt-1 text-xs text-slate-500">Décision : {d.resolution_note}</p>
+                    <p className="mt-1 text-xs text-muted">Décision : {d.resolution_note}</p>
                   ) : null}
                 </div>
                 <StatusBadge status={d.status} />
@@ -283,6 +285,35 @@ function DisputesTab() {
   );
 }
 
+function StatsCards() {
+  const query = useQuery({ queryKey: ['bo-stats'], queryFn: fetchBackofficeStats });
+  if (query.isPending) return <Spinner label="Chargement des indicateurs…" />;
+  if (query.isError || !query.data) return null;
+
+  const cards: { label: string; value: number; icon: LucideIcon }[] = [
+    { label: 'Membres actifs', value: query.data.members_active, icon: User },
+    { label: 'Demandes publiées', value: query.data.requests_published, icon: Briefcase },
+    { label: 'Missions ouvertes', value: query.data.missions_open, icon: Briefcase },
+    { label: 'Signalements à traiter', value: query.data.alerts_open, icon: Bell },
+  ];
+
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Indicateurs">
+      {cards.map(({ label, value, icon: Icon }) => (
+        <li key={label}>
+          <Card className="p-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+              <Icon className="h-4 w-4" aria-hidden />
+            </span>
+            <p className="mt-2 font-display text-2xl font-extrabold text-ink-900">{value}</p>
+            <p className="text-xs text-muted">{label}</p>
+          </Card>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function BackofficePage() {
   const { user, loading } = useAuth();
   const [tab, setTab] = useState<Tab>('intervenants');
@@ -295,11 +326,26 @@ export default function BackofficePage() {
   return (
     <div className="flex flex-col gap-4 pb-8">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Back-office</h1>
-        <p className="text-sm text-slate-600">Modération, validation des intervenants et litiges.</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">
+          Accès restreint / Modération
+        </p>
+        <h1 className="font-display text-2xl font-extrabold text-ink-900">Administration</h1>
+        <p className="text-sm text-muted">
+          Suivez les signalements et l’activité de la plateforme.
+        </p>
       </div>
 
-      <div role="tablist" aria-label="Sections back-office" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+      <div className="flex items-start gap-3 rounded-2xl border border-line bg-ink-900 p-4 text-white">
+        <Lock className="mt-0.5 h-5 w-5 shrink-0 text-mint-300" aria-hidden />
+        <p className="text-sm text-white/80">
+          <strong className="text-white">Espace réservé aux administrateurs.</strong> Les accès de
+          modération sont distincts des comptes membres.
+        </p>
+      </div>
+
+      <StatsCards />
+
+      <div role="tablist" aria-label="Sections back-office" className="grid grid-cols-3 gap-1 rounded-xl bg-canvas p-1">
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -308,7 +354,7 @@ export default function BackofficePage() {
             aria-selected={tab === t.value}
             onClick={() => setTab(t.value)}
             className={`min-h-10 rounded-lg text-sm font-semibold transition-colors ${
-              tab === t.value ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500'
+              tab === t.value ? 'bg-white text-brand-800 shadow-sm' : 'text-muted'
             }`}
           >
             {t.label}

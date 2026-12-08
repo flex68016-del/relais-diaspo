@@ -1,0 +1,15 @@
+meta {
+  name: Call token LiveKit
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/api/v1/missions/1/call-token
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

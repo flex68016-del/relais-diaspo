@@ -26,10 +26,29 @@ export interface UserPublic {
   pseudonym: string;
   role: UserRole;
   is_restricted: boolean;
+  headline?: string | null;
+  city?: string | null;
+  country?: string | null;
+  skills?: string[];
+}
+
+export interface UserPreferences {
+  mission_updates: boolean;
+  weekly_summary: boolean;
 }
 
 export interface AuthUser extends UserPublic {
   name: string;
+  bio?: string | null;
+  headline?: string | null;
+  city?: string | null;
+  country?: string | null;
+  skills?: string[];
+  preferences?: UserPreferences;
+  privacy?: {
+    email_public: boolean;
+    phone_public: boolean;
+  };
   otp_verified: boolean;
   intervenant_status?: 'pending' | 'approved' | 'rejected' | null;
 }
@@ -41,6 +60,8 @@ export interface Offer {
   estimated_hours: number;
   message: string;
   status: 'pending' | 'accepted' | 'rejected';
+  has_attachment?: boolean;
+  attachment_name?: string | null;
   intervenant: UserPublic;
 }
 
@@ -146,6 +167,48 @@ export interface DisputeEntry {
   opened_by?: UserPublic | null;
   resolution_note?: string | null;
   created_at?: string | null;
+}
+
+export interface MissionSummary {
+  id: number;
+  status: MissionStatus;
+  request: {
+    id: number;
+    type: RequestType;
+    title: string;
+    city: string;
+  } | null;
+  client: UserPublic | null;
+  intervenant: UserPublic | null;
+  offer: {
+    id: number;
+    price_xof: number;
+    estimated_hours: number;
+  } | null;
+  payment: {
+    id: number;
+    amount_xof: number;
+    status: PaymentStatus;
+    receipt_number?: string | null;
+  } | null;
+  created_at: string;
+}
+
+export interface UserNotification {
+  id: number;
+  type: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  read: boolean;
+  created_at: string;
+}
+
+export interface BackofficeStats {
+  members_active: number;
+  requests_published: number;
+  missions_open: number;
+  alerts_open: number;
 }
 
 export interface AuthResponse {

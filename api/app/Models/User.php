@@ -19,6 +19,12 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $otp_verified_at
  * @property Carbon|null $consent_accepted_at
  * @property Carbon|null $restricted_until
+ * @property string|null $headline
+ * @property string|null $bio
+ * @property string|null $city
+ * @property string|null $country
+ * @property array<int, string>|null $skills
+ * @property array<string, bool>|null $preferences
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -37,6 +43,12 @@ class User extends Authenticatable
         'otp_verified_at',
         'consent_accepted_at',
         'restricted_until',
+        'headline',
+        'bio',
+        'city',
+        'country',
+        'skills',
+        'preferences',
     ];
 
     protected $hidden = [
@@ -54,6 +66,8 @@ class User extends Authenticatable
             'otp_verified_at' => 'datetime',
             'consent_accepted_at' => 'datetime',
             'restricted_until' => 'datetime',
+            'skills' => 'array',
+            'preferences' => 'array',
             'password' => 'hashed',
         ];
     }
@@ -87,6 +101,12 @@ class User extends Authenticatable
             'pseudonym' => $this->pseudonym,
             'role' => $this->role,
             'is_restricted' => $this->isRestricted(),
+            // Profil public : uniquement les champs explicitement destinés
+            // à être visibles par les membres (jamais email/téléphone/adresse).
+            'headline' => $this->headline,
+            'city' => $this->city,
+            'country' => $this->country,
+            'skills' => $this->skills ?? [],
         ];
     }
 }

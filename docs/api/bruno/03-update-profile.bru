@@ -1,0 +1,24 @@
+meta {
+  name: Update profile
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/auth/profile
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "headline": "Couturier·e · Lomé, Togo",
+    "city": "Lomé",
+    "country": "Togo",
+    "skills": "Courses, Ménage, Électricité"
+  }
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

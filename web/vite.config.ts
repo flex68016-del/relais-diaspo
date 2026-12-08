@@ -1,9 +1,15 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // Cible du proxy /api et /app (Reverb) en dev : par défaut le port 80 du
+  // compose (APP_PORT). Sur une machine où le port 80 est occupé, définir
+  // VITE_API_PROXY_TARGET=http://localhost:8090 dans web/.env.local.
+  const proxyTarget = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_PROXY_TARGET ?? 'http://localhost';
+
+  return {
   plugins: [
     react(),
     tailwindcss(),
@@ -36,7 +42,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff2}'],
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
@@ -58,15 +64,16 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost',
+        target: proxyTarget,
         changeOrigin: true,
       },
       // WebSocket Reverb (protocole Pusher, endpoint /app/{key}) en dev.
       '/app': {
-        target: 'http://localhost',
+        target: proxyTarget,
         changeOrigin: true,
         ws: true,
       },
     },
   },
+  };
 });

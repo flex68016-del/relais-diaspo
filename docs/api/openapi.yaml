@@ -108,6 +108,57 @@ paths:
       summary: Supprimer le compte (anonymisation Loi 2019-014)
       responses:
         '200': { description: Données personnelles anonymisées }
+  /auth/profile:
+    patch:
+      summary: Mettre à jour le profil public (titre/métier, ville, pays, compétences)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                headline: { type: string, maxLength: 120 }
+                city: { type: string, maxLength: 80 }
+                country: { type: string, maxLength: 80 }
+                skills: { type: string, maxLength: 255 }
+      responses:
+        '200': { description: Profil mis à jour }
+  /auth/preferences:
+    patch:
+      summary: Mettre à jour les préférences (notifications, confidentialité)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notifications_enabled: { type: boolean }
+                privacy_mask_contacts: { type: boolean }
+      responses:
+        '200': { description: Préférences enregistrées }
+  /notifications:
+    get:
+      summary: Lister les notifications de l'utilisateur connecté
+      responses:
+        '200': { description: Notifications triées par date décroissante }
+  /notifications/read-all:
+    post:
+      summary: Marquer toutes les notifications comme lues
+      responses:
+        '200': { description: Notifications marquées lues }
+  /notifications/{id}/read:
+    post:
+      summary: Marquer une notification comme lue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200': { description: Notification marquée lue }
+        '403': { description: Notification d'un autre utilisateur }
   /auth/logout:
     post:
       summary: Révoquer le jeton courant
@@ -149,14 +200,39 @@ paths:
         '200': { description: Demande avec offres et mission associée }
   /requests/{id}/offers:
     post:
-      summary: Proposer une offre sur une demande (intervenant validé)
+      summary: Proposer une offre sur une demande (intervenant validé, pièce jointe optionnelle)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [price_xof, estimated_hours, message]
+              properties:
+                price_xof: { type: integer }
+                estimated_hours: { type: integer }
+                message: { type: string }
+                attachment:
+                  type: string
+                  format: binary
+                  description: Devis ou candidature (jpg, png, webp, pdf — 5 Mo max)
+      responses:
+        '201': { description: Offre créée }
+  /offers/{id}/attachment:
+    get:
+      summary: Télécharger la pièce jointe d'une offre (client propriétaire, intervenant ou staff)
       parameters:
         - name: id
           in: path
           required: true
           schema: { type: integer }
       responses:
-        '201': { description: Offre créée }
+        '200': { description: Fichier joint (image ou PDF) }
+        '404': { description: Aucune pièce jointe }
   /offers/{id}/accept:
     post:
       summary: Accepter une offre et créer la mission
@@ -167,6 +243,11 @@ paths:
           schema: { type: integer }
       responses:
         '200': { description: Mission créée avec code de remise }
+  /missions:
+    get:
+      summary: Lister les missions de l'utilisateur connecté (client et intervenant)
+      responses:
+        '200': { description: Missions avec demande, offre et paiement associés }
   /missions/{id}:
     get:
       summary: Détail d'une mission (participant ou responsable)
@@ -313,6 +394,12 @@ paths:
       security: []
       responses:
         '200': { description: Webhook traité idempotemment }
+  /backoffice/stats:
+    get:
+      summary: Indicateurs globaux (responsable/admin)
+      responses:
+        '200':
+          description: Compteurs membres actifs, demandes publiées, missions ouvertes, alertes ouvertes
   /backoffice/intervenants:
     get:
       summary: Lister les dossiers intervenants (responsable/admin)

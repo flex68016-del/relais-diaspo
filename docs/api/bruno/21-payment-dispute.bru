@@ -1,0 +1,21 @@
+meta {
+  name: Payment dispute
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/api/v1/payments/1/dispute
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "reason": "Le service n'a pas été réalisé conformément à la demande."
+  }
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

@@ -1,5 +1,10 @@
 import { apiFetch } from '../../api/client';
-import type { CallTokenResponse, ChatMessage, Mission, MissionStep } from '../../types';
+import type { CallTokenResponse, ChatMessage, Mission, MissionStep, MissionSummary } from '../../types';
+
+export async function fetchMissions(): Promise<MissionSummary[]> {
+  const res = await apiFetch<{ data: MissionSummary[] }>('/missions');
+  return res.data;
+}
 
 export async function fetchMission(id: number): Promise<Mission> {
   const res = await apiFetch<{ data: Mission }>(`/missions/${id}`);

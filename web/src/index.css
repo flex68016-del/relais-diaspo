@@ -1,8 +1,58 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans-latin.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #eef7f4;
+  --color-brand-100: #d9efe8;
+  --color-brand-200: #b3dfd1;
+  --color-brand-300: #8ac7b4;
+  --color-brand-400: #43b99a;
+  --color-brand-500: #1f9c7d;
+  --color-brand-600: #12856b;
+  --color-brand-700: #087f68;
+  --color-brand-800: #066350;
+  --color-brand-900: #054f40;
+
+  --color-ink-900: #102d32;
+  --color-ink-800: #174148;
+  --color-ink-700: #1f4d53;
+  --color-ink-600: #2a5f66;
+
+  --color-mint-300: #7fd4c3;
+  --color-mint-400: #43b99a;
+  --color-gold-400: #d49b42;
+  --color-gold-500: #c68a2e;
+
+  --color-canvas: #f5f7f4;
+  --color-line: #dee7e1;
+  --color-muted: #506762;
+}
+
 @layer base {
+  body {
+    @apply bg-canvas font-sans text-ink-900 antialiased;
+  }
+
   :focus-visible {
-    outline: 3px solid #0f766e;
+    outline: 3px solid var(--color-brand-700);
     outline-offset: 2px;
   }
 }

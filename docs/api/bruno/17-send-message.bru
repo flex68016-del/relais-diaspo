@@ -1,0 +1,21 @@
+meta {
+  name: Send message
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/v1/missions/1/messages
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "body": "Bonjour, je suis disponible pour la mission."
+  }
+}
+
+headers {
+  Authorization: Bearer {{token}}
+}

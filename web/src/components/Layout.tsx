@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { ClipboardList, Home, LogOut, PlusCircle, ShieldCheck, WifiOff } from 'lucide-react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Bell,
+  Home,
+  MessageSquare,
+  PlusCircle,
+  ShieldCheck,
+  User,
+  WifiOff,
+} from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { fetchNotifications } from '../lib/api/notifications';
 import { Button } from './ui';
+import { BrandLogo } from './Brand';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -25,7 +36,7 @@ function InstallBanner() {
   if (!deferred || dismissed) return null;
 
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-teal-800/40 bg-teal-800 px-4 py-2 text-sm text-teal-50">
+    <div className="flex items-center justify-between gap-3 border-b border-ink-800/40 bg-ink-900 px-4 py-2 text-sm text-white">
       <span>Installez Relais Diaspora sur votre appareil.</span>
       <div className="flex gap-2">
         <Button
@@ -40,7 +51,7 @@ function InstallBanner() {
         </Button>
         <Button
           variant="ghost"
-          className="min-h-9 px-3 py-1 text-xs text-teal-50 hover:bg-teal-700"
+          className="min-h-9 px-3 py-1 text-xs text-white hover:bg-ink-800"
           onClick={() => setDismissed(true)}
         >
           Plus tard
@@ -74,48 +85,59 @@ function OfflineBanner() {
 }
 
 export function Layout() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   const isBackoffice = user?.role === 'responsable' || user?.role === 'admin';
+  const isClient = user?.role === 'client';
 
-  const navItems = [
+  const notifQuery = useQuery({
+    queryKey: ['notifications'],
+    queryFn: fetchNotifications,
+    refetchInterval: 60_000,
+    enabled: !!user,
+  });
+  const unreadCount = (notifQuery.data ?? []).filter((n) => !n.read).length;
+
+  // Bas de page (cible mobile) : 5 entrées maximum, adaptées au rôle.
+  // Pour un intervenant, l'accueil EST l'exploration des demandes publiées.
+  const bottomNav = [
     { to: '/', label: 'Accueil', icon: Home, end: true },
-    ...(user?.role === 'client'
-      ? [{ to: '/requests/new', label: 'Nouvelle demande', icon: PlusCircle, end: false }]
+    ...(isClient
+      ? [{ to: '/requests/new', label: 'Demande', icon: PlusCircle, end: false }]
       : []),
     ...(isBackoffice
       ? [{ to: '/backoffice', label: 'Back-office', icon: ShieldCheck, end: false }]
       : []),
+    { to: '/messages', label: 'Messages', icon: MessageSquare, end: false },
+    { to: '/notifications', label: 'Alertes', icon: Bell, end: false },
+    { to: '/profile', label: 'Profil', icon: User, end: false },
   ];
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
-
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-50">
-      <header className="sticky top-0 z-10 border-b border-teal-800/20 bg-teal-700 text-white shadow-sm">
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="sticky top-0 z-10 border-b border-line bg-white shadow-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <ClipboardList className="h-5 w-5" aria-hidden />
-            Relais Diaspora
+          <Link to="/" aria-label="Relais Diaspora — Accueil">
+            <BrandLogo />
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Link
+              to="/notifications"
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} non lues` : 'Notifications'}
+              className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink-900"
+            >
+              <Bell className="h-5 w-5" aria-hidden />
+              {unreadCount > 0 ? (
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-700 px-1 text-[10px] font-bold text-white">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              ) : null}
+            </Link>
             {user ? (
-              <span className="text-sm text-teal-50" title="Votre pseudonyme">
+              <span className="hidden text-sm font-medium text-muted sm:inline" title="Votre pseudonyme">
                 {user.pseudonym}
               </span>
             ) : null}
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="Se déconnecter"
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-teal-50 hover:bg-teal-800"
-            >
-              <LogOut className="h-5 w-5" aria-hidden />
-            </button>
           </div>
         </div>
       </header>
@@ -123,23 +145,23 @@ export function Layout() {
       <InstallBanner />
       <OfflineBanner />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-4">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-4">
         <Outlet />
       </main>
 
       <nav
         aria-label="Navigation principale"
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white/95 backdrop-blur"
       >
         <div className="mx-auto flex max-w-3xl">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
+          {bottomNav.map(({ to, label, icon: Icon, end }) => (
             <NavLink
-              key={to}
+              key={`${to}-${label}`}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
-                  isActive ? 'text-teal-700' : 'text-slate-500 hover:text-slate-700'
+                `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+                  isActive ? 'text-brand-700' : 'text-muted hover:text-ink-900'
                 }`
               }
             >
