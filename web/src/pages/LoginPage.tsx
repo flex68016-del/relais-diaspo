@@ -5,6 +5,7 @@ import { errorMessage } from '../lib/utils';
 import type { UserRole } from '../types';
 import { Lock } from 'lucide-react';
 import { Alert, Button, Card, Checkbox, Field } from '../components/ui';
+import { BrandLogo } from '../components/Brand';
 
 type Mode = 'login' | 'register';
 type Step = 'form' | 'otp';
@@ -102,8 +103,8 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-[70dvh] max-w-md flex-col justify-center px-4 py-8">
-      <h2 className="mb-6 text-center font-display text-xl font-extrabold tracking-tight text-ink-900">
-        Relais <span className="text-brand-600">Diaspora</span>
+      <h2 className="mb-6 flex justify-center">
+        <BrandLogo />
       </h2>
       {step === 'otp' ? (
         <Card>

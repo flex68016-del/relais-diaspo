@@ -93,7 +93,7 @@ export default function ProfilePage() {
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
           <Field
             label="Titre / métier"
-            placeholder="Ex. : Designer produit · Paris, France"
+            placeholder="Ex. : Couturier·e · Lomé, Togo"
             value={headline}
             onChange={(e) => setHeadline(e.target.value)}
             maxLength={120}

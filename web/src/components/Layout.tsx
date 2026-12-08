@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
-  ClipboardList,
   Home,
   MessageSquare,
   PlusCircle,
@@ -14,6 +13,7 @@ import {
 import { useAuth } from '../lib/auth';
 import { fetchNotifications } from '../lib/api/notifications';
 import { Button } from './ui';
+import { BrandLogo } from './Brand';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -117,9 +117,8 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="sticky top-0 z-10 border-b border-line bg-white shadow-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 font-display font-extrabold tracking-tight text-ink-900">
-            <ClipboardList className="h-5 w-5 text-brand-700" aria-hidden />
-            Relais Diaspora
+          <Link to="/" aria-label="Relais Diaspora — Accueil">
+            <BrandLogo />
           </Link>
           <div className="flex items-center gap-2">
             <Link

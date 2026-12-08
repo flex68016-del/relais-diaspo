@@ -392,7 +392,7 @@ export default function NewRequestPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
               label="Ville"
-              placeholder="Ex. : Cotonou"
+              placeholder="Ex. : Lomé"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               required

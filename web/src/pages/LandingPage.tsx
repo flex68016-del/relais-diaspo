@@ -36,26 +36,44 @@ export default function LandingPage() {
   return (
     <div className="flex flex-col gap-14">
       {/* Héros */}
-      <section className="flex flex-col items-start gap-5 pt-4">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">
-          Au service de la diaspora
-        </p>
-        <h1 className="font-display text-3xl font-extrabold leading-tight text-ink-900 sm:text-4xl">
-          Vos courses et services au pays, à distance.
-        </h1>
-        <p className="max-w-xl text-base text-muted">
-          Publiez une demande, choisissez une offre et suivez la mission jusqu’à la remise.
-          Payez dans Relais Diaspora, sans partager vos coordonnées.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link to={ctaTo}>
-            <Button className="gap-2">
-              Explorer les missions <ArrowRight className="h-4 w-4" aria-hidden />
-            </Button>
-          </Link>
-          <Link to="/login">
-            <Button variant="secondary">Créer mon compte</Button>
-          </Link>
+      <section className="relative overflow-hidden rounded-[23px] bg-ink-900 shadow-lg">
+        <img
+          src="/img/hero-livraison.jpg"
+          alt=""
+          aria-hidden="true"
+          width={1600}
+          height={1274}
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-ink-900/95 via-ink-900/75 to-ink-900/30"
+          aria-hidden="true"
+        />
+        <div className="relative flex min-h-[24rem] flex-col justify-center gap-[15px] p-5 sm:min-h-[28rem] sm:p-8 lg:min-h-[32rem] lg:p-12">
+          <p className="text-[11px] font-bold uppercase tracking-[1.43px] text-mint-300">
+            Au service de la diaspora
+          </p>
+          <h1 className="max-w-2xl font-display text-[34px] font-extrabold leading-[1.09] tracking-[-1.19px] text-white sm:text-5xl lg:text-6xl">
+            Vos courses et services au pays, à distance.
+          </h1>
+          <p className="max-w-xl text-[15px] leading-[1.45] text-white/80 sm:text-base">
+            Publiez une demande, choisissez une offre et suivez la mission jusqu’à la remise.
+            Payez dans Relais Diaspora, sans partager vos coordonnées.
+          </p>
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-3">
+            <Link to={ctaTo}>
+              <Button className="px-[15px] py-3 text-[13px]">
+                Explorer les demandes
+              </Button>
+            </Link>
+            <Link to="/login">
+              <Button variant="secondary" className="bg-white px-[15px] py-3 text-[13px] text-ink-900 hover:bg-brand-50">
+                Créer mon compte
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -70,7 +88,7 @@ export default function LandingPage() {
           {(Object.keys(REQUEST_TYPE_LABELS) as RequestType[]).map((type) => {
             const Icon = typeIcons[type];
             return (
-              <li key={type} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
+              <li key={type} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-4 transition-shadow hover:shadow-md">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
                   <Icon className="h-5 w-5" aria-hidden />
                 </span>
@@ -95,7 +113,7 @@ export default function LandingPage() {
         </h2>
         <ol className="mt-6 grid gap-3 sm:grid-cols-2">
           {steps.map(({ icon: Icon, title, text }, i) => (
-            <li key={title} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-4">
+            <li key={title} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-4 transition-shadow hover:shadow-md">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ink-900 text-mint-300">
                 <Icon className="h-5 w-5" aria-hidden />
               </span>

@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { ClipboardList } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { BrandLogo } from './Brand';
 
 /**
  * En-tête + pied de page des pages publiques (maquette : « Pied de page
@@ -13,9 +13,8 @@ export function PublicLayout() {
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/accueil" className="flex items-center gap-2 font-display font-extrabold text-ink-900">
-            <ClipboardList className="h-5 w-5 text-brand-700" aria-hidden />
-            Relais Diaspora
+          <Link to="/accueil" aria-label="Relais Diaspora — Accueil">
+            <BrandLogo />
           </Link>
           <nav aria-label="Navigation publique" className="flex items-center gap-1">
             <NavLink
@@ -59,9 +58,8 @@ export function PublicLayout() {
 
       <footer className="bg-ink-900 text-white">
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-10">
-          <div className="flex items-center gap-2 font-display font-extrabold">
-            <ClipboardList className="h-5 w-5 text-mint-300" aria-hidden />
-            Relais Diaspora
+          <div>
+            <BrandLogo tone="light" />
           </div>
           <p className="text-sm text-white/70">Commander • Suivre • Payer</p>
           <nav aria-label="Liens de pied de page" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
