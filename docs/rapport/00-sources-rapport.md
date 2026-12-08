@@ -27,6 +27,7 @@
   - Promesse n°1 : **jamais d'échange de contacts** — pseudonymes + détection/modération côté serveur.
   - Promesse n°2 : **paiement en séquestre à double confirmation** — l'argent ne part qu'après remise validée puis confirmée.
   - Promesse n°3 : suivi horodaté avec preuves, chat filtré, appel audio anonyme, usage hors connexion.
+  - Vitrine publique (landing, à propos) + espace membre : profil public, préférences, notifications, conversations.
 - **Schéma** : schéma « avant / après » (flux informel vs plateforme) — à dessiner (source de conception : `docs/conception/01-dossier-conception.md` §2).
 
 ## Slide 4 — Personas & parcours clés
@@ -66,11 +67,11 @@
 
 ## Slide 11 — PWA : installable, offline, accessible
 
-- **Points clés** : manifest `standalone` + icônes 192/512 + `lang: fr` ; Workbox precache + runtime `NetworkFirst` (timeout 4 s, cache 7 j) sur `/api/v1/requests` et `/missions` ; IndexedDB (`idb`) pour lecture offline réelle ; React Query pour la synchro ; installable « Ajouter à l'écran d'accueil ».
+- **Points clés** : manifest `standalone` + icônes 192/512 + `lang: fr` ; Workbox precache + runtime `NetworkFirst` (timeout 4 s, cache 7 j) sur `/api/v1/requests` et `/missions` ; IndexedDB (`idb`) pour lecture offline réelle ; React Query pour la synchro ; installable « Ajouter à l'écran d'accueil » ; pages publiques (landing, à propos) et espace membre (tableau de bord, profil, paramètres, notifications, conversations) ; offres avec pièce jointe ; statistiques back-office.
 - **Schéma** : captures PWA installée + écran offline (« données en cache ») ; éventuellement schéma Workbox (precaching vs runtime caching) à dessiner.
 
 ## Slide 12 — Appels audio anonymes (LiveKit / WebRTC)
-- **Points clés** : salle `mission-{id}` ; jeton JWT HS256 TTL 10 min, `identity = pseudonyme`, `canPublishData: false` ; vérification `MissionPolicy` avant émission ; TURN pour masquer les IP ; aucun enregistrement ; HTTPS requis pour le micro ; `Permissions-Policy microphone=(self)`.
+- **Points clés** : salle `mission-{id}` ; jeton JWT HS256 TTL 10 min, `identity = pseudonyme`, `canPublishData: false` ; vérification `MissionPolicy` avant émission ; **TURN intégré activé** (`livekit.yaml` + ports RTC publiés) ; aucun enregistrement ; HTTPS requis pour le micro ; `Permissions-Policy microphone=(self)`.
 - **Schéma** : **insérer le sequenceDiagram appel `docs/diagrams/05-sequence-appel-livekit.mmd`** + config `docker/livekit/livekit.yaml` en encadré.
 
 ## Slide 13 — Conformité loi togolaise n° 2019-014
@@ -80,12 +81,12 @@
 
 ## Slide 14 — Tests & qualité
 
-- **Points clés** : Pest (backend : transitions paiement, idempotence webhook, détection contacts sur corpus 60 messages, policies) ; Vitest + Testing Library (frontend) ; Playwright (parcours critiques E2E) ; ESLint + typecheck ; Pint + Larastan (PHPStan) ; Lighthouse (PWA/perf/a11y) ; couverture cible ≥ 80 %.
-- **Schéma** : tableau « outil → ce qui est vérifié » + captures Lighthouse (scores à produire en J7) + résumé Pest/Vitest/Playwright (chiffres réels à reporter).
+- **Points clés** : Pest **39/39** (220 assertions : transitions paiement, idempotence webhook, détection contacts corpus 60, policies, profil/notifications/offres) ; Vitest **23/23** ; Playwright **4/4** (2 parcours CDC : course complète, message avec contact bloqué) ; ESLint + tsc + Pint + PHPStan **0 erreur** ; Lighthouse accessibilité **100** ; corpus détection : rappel/précision **100 %**.
+- **Schéma** : tableau « outil → ce qui est vérifié » + captures Lighthouse + résumé Pest/Vitest/Playwright (chiffres réels ci-dessus).
 
 ## Slide 15 — DevOps : Docker, CI/CD, WAF
 
-- **Points clés** : `compose.yaml` 8 services, 3 réseaux cloisonnés (`edge`/`app`/`data` internal) ; seuls WAF (80/443) et LiveKit publient des ports ; healthchecks ; CI GitHub Actions : gitleaks → backend QA (Pint/Larastan/Pest sur services Postgres+Redis) → frontend QA (ESLint/tsc/Vitest/build) → build image + **Trivy** (CRITICAL/HIGH bloquants) ; WAF ModSecurity CRS 4.25 paranoia 1 avec exclusions justifiées.
+- **Points clés** : `compose.yaml` 8 services, 3 réseaux cloisonnés (`edge`/`app`/`data` internal) ; seuls WAF (80/443) et LiveKit publient des ports ; healthchecks ; **lancement en une commande** `scripts/lancement.sh` ; contrat OpenAPI + collection Bruno 23 requêtes ; CI GitHub Actions : gitleaks → backend QA (Pint/Larastan/Pest sur services Postgres+Redis) → frontend QA (ESLint/tsc/Vitest/build) → build image + **Trivy** (CRITICAL/HIGH bloquants) ; WAF ModSecurity CRS 4.25 paranoia 1 avec exclusions justifiées ; rate limiting + CSP.
 - **Schéma** : **insérer le flowchart `docs/conception/03-architecture-securite.md` §1** (si non déjà en slide 5, ici montrer le pipeline CI en schéma) + capture GitHub Actions verte.
 
 ## Slide 16 — Démonstration live (optionnel, 3 min)
@@ -95,7 +96,7 @@
 
 ## Slide 17 — Bilan, limites & perspectives
 
-- **Points clés — limites assumées** : PSP simulé (pas de paiement réel) ; OTP simulé ; TURN LiveKit non encore configuré (IP masquées à démontrer) ; rate limiting et CSP à finaliser ; pas d'application mobile native ; corpus de détection à enrichir.
+- **Points clés — limites assumées** : PSP simulé (pas de paiement réel) ; OTP simulé ; TURN LiveKit en mode dev (credentials de production à fournir) ; purge EXIF et politique de conservation à finaliser ; pas d'application mobile native ; corpus de détection à enrichir.
 - **Points clés — perspectives** : app mobile native (React Native/Flutter ou TWA), intégration PSP réelle (FedaPay/Flutterwave), TURN production, push notifications, multilingue.
 - **Schéma** : roadmap (J8 → post-projet) en timeline simple.
 

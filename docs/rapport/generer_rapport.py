@@ -88,6 +88,7 @@ SLIDES = [
         "Zéro échange de contacts : pseudonymes + détection et modération côté serveur.",
         "Paiement en séquestre à double confirmation : l'argent ne part qu'après remise validée puis confirmée.",
         "Suivi horodaté avec preuves, chat filtré, appel audio anonyme, usage hors connexion (PWA).",
+        "Vitrine publique (landing, à propos) + espace membre : profil, préférences, notifications, conversations.",
      ]},
 
     {"kind": "table",
@@ -167,14 +168,15 @@ SLIDES = [
         "Manifest standalone + icônes 192/512 + lang fr → installable « Ajouter à l'écran d'accueil ».",
         "Workbox : precache + runtime NetworkFirst (timeout 4 s, cache 7 j) sur /api/v1/requests et /missions.",
         "IndexedDB (idb) pour la lecture hors connexion réelle ; React Query pour la synchronisation.",
-        "Captures PWA installée / écran offline : en cours de production (J7-J8).",
+        "Pages publiques (landing, à propos) et espace membre : tableau de bord, profil public, paramètres et préférences, notifications, conversations.",
+        "Offres de service avec pièce jointe (portfolio, références) visible côté client ; statistiques back-office.",
      ]},
 
     {"kind": "image",
      "title": "Appels audio anonymes (LiveKit / WebRTC)",
      "bullets": [
         "Salle mission-{id} ; jeton JWT HS256 TTL 10 min, identity = pseudonyme, canPublishData: false.",
-        "Vérification MissionPolicy avant émission ; TURN masque les IP ; aucun enregistrement ; HTTPS requis ; Permissions-Policy microphone=(self).",
+        "Vérification MissionPolicy avant émission ; TURN intégré activé (livekit.yaml + ports RTC 3478 / UDP) ; aucun enregistrement ; HTTPS requis ; Permissions-Policy microphone=(self).",
      ],
      "image": diag05(), "img_pos": "right"},
 
@@ -195,31 +197,34 @@ SLIDES = [
      "title": "Tests & qualité",
      "headers": ["Outil", "Ce qui est vérifié", "Résultat"],
      "rows": [
-        ["Pest (PHPUnit)", "Transitions paiement, idempotence webhook, détection contacts (corpus 60), policies", "31 / 31 ✅"],
-        ["Vitest + Testing Library", "Client API, composants UI, utilitaires", "22 / 22 ✅"],
-        ["Playwright", "Parcours critiques E2E (login, consentement)", "2 smoke ✅"],
-        ["ESLint + tsc / Pint + Larastan", "Lint et analyse statique front / back", "CI verte"],
-        ["Lighthouse", "PWA / performance / accessibilité", "En cours"],
+        ["Pest (PHPUnit)", "Transitions paiement, idempotence webhook, détection contacts (corpus 60), policies, profil/notifications/offres", "39 / 39 ✅ (220 assertions)"],
+        ["Vitest + Testing Library", "Client API, composants UI, utilitaires", "23 / 23 ✅"],
+        ["Playwright", "Parcours CDC : course complète publication→clôture, message avec contact bloqué", "4 / 4 ✅"],
+        ["ESLint + tsc / Pint + PHPStan", "Lint et analyse statique front / back", "0 erreur ✅"],
+        ["Lighthouse", "PWA / performance / accessibilité", "Accessibilité 100 ✅"],
      ],
      "bullets": [
-        "Couverture cible ≥ 80 % ; corpus détection : rappel ≥ 90 %, précision ≥ 85 %.",
+        "Couverture cible ≥ 80 % ; corpus détection : rappel 100 %, précision 100 % (cibles ≥ 90 % / ≥ 85 %).",
      ]},
 
     {"kind": "bullets",
      "title": "DevOps : Docker, CI/CD, WAF",
      "bullets": [
         "compose.yaml : 8 services, 3 réseaux cloisonnés (edge / app / data internal) ; seuls WAF et LiveKit publient des ports ; healthchecks.",
-        "WAF ModSecurity OWASP CRS 4.25, paranoia 1, exclusions justifiées pour le chat français.",
-        "CI GitHub Actions : gitleaks → backend QA (Pint / Larastan / Pest sur Postgres 18 + Redis 7) → frontend QA (ESLint / tsc / Vitest / build) → build image + Trivy (CRITICAL/HIGH bloquants).",
+        "Lancement en une commande : scripts/lancement.sh (copie les .env, build, démarrage, migrate --seed).",
+        "Contrat OpenAPI (docs/api/openapi.yaml) + collection Bruno 23 requêtes couvrant tout le parcours.",
+        "WAF ModSecurity OWASP CRS 4.25, paranoia 1, exclusions justifiées pour le chat français ; rate limiting (login/OTP/chat/paiement) + CSP.",
+        "CI GitHub Actions : gitleaks → backend QA (Pint / PHPStan / Pest sur Postgres 18 + Redis 7) → frontend QA (ESLint / tsc / Vitest / build) → build image + Trivy (CRITICAL/HIGH bloquants).",
      ]},
 
     {"kind": "bullets",
      "title": "Démonstration live (3 min)",
      "bullets": [
         "1. Login client akouvi@diaspora.test → publier une demande (< 3 min).",
-        "2. Login intervenant koffi@intervenant.test → offre → acceptation → paiement séquestré.",
+        "2. Login intervenant koffi@intervenant.test → offre (+ pièce jointe) → acceptation → paiement séquestré.",
         "3. Déroulé mission : étapes horodatées + preuve → code de remise → confirmation → reçu REC-XXXXXX.",
-        "4. Tentative d'envoi d'un numéro dans le chat → masqué en direct.",
+        "4. Tentative d'envoi d'un numéro dans le chat → masqué en direct + alerte back-office.",
+        "5. Notifications, profil et paramètres depuis l'espace membre.",
      ]},
 
     {"kind": "two_col",
@@ -227,8 +232,8 @@ SLIDES = [
      "left_title": "Limites assumées",
      "left": [
         "PSP simulé (pas de paiement réel) ; OTP simulé.",
-        "TURN LiveKit non encore configuré (masquage IP à démontrer).",
-        "Rate limiting et CSP à finaliser ; pas d'app mobile native.",
+        "TURN LiveKit en mode dev : credentials de production à fournir.",
+        "Purge EXIF des photos et politique de conservation à finaliser ; pas d'app mobile native.",
         "Corpus de détection à enrichir.",
      ],
      "right_title": "Perspectives",
